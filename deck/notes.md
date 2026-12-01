@@ -35,9 +35,8 @@ Frame the example as *"here's how this could look"*, a pattern we see at custome
 - **04 Rank**: "Results are ranked by a composite score between 0 and 1, and the best candidate gets a star. You review it, apply it and redeploy."
 - "It all runs in the cloud. For a hosted agent you make it optimizer-ready once; after that, no changes to the agent's core logic between runs."
 - **Memory vs optimizer**: "So these don't compete. Memory answers *have we seen this exact error?* The optimizer answers *is the agent better at troubleshooting, in general?* You want both."
-- **Heads up**: "One important warning, especially for an SRE agent: during an optimization run the agent's tools are *really* called. If a tool can restart a service or trigger a pipeline, use read-only access or isolated test resources."
 
-**Point at**: walk the four cards left to right; land on the yellow *04 Rank* card; finish on the yellow *Heads up* panel.
+**Point at**: walk the four cards left to right; land on the yellow *04 Rank* card; finish on the *Memory vs optimizer* panel.
 
 **Bridge**: "So what exactly can it change in our agent? Let's look."
 
