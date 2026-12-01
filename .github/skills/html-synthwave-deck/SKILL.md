@@ -31,7 +31,7 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
 - `.flow`: left-to-right pipeline. `.node` boxes (`<b>` title + `<span>` text) separated by `<div class="arrow">&rarr;</div>`. `.node--hot` highlights the key box (wider, magenta). Add `.chips > .chip` for small tags.
 - `.steps`: grid of 4 numbered `.step` cards (`.n` number, `<h4>`, `<p>`). `.step--win` makes the final step yellow. `.steps--2` makes a 2×2 grid (e.g. four options); `<span class="tag">` after the `<h4>` text adds a small mono label (`.tag--hot` = magenta).
 - `.loopback`: small mono caption under a flow/steps row (`<b>&#8635;</b> text`).
-- `.panel.wide` / `.cols.wide`: panel or two-column row with top spacing. `.panel.warn`: yellow warning panel.
+- `.panel.wide` / `.cols.wide`: panel or two-column row with top spacing. `.panel.warn`: yellow warning panel. `<pre class="codeblock">` inside a panel shows a short file/JSONL sample (wraps, mono cyan).
 - Keep slides to one diagram + at most one panel row. Don't use inline styles.
 
 ## Speaker notes

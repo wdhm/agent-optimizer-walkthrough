@@ -159,6 +159,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 .step .tag { font-family: var(--font-mono); font-size: 16px; letter-spacing: .04em; text-transform: none; color: var(--cyan); margin-left: 12px; }
 .step .tag--hot { color: var(--magenta); }
 .step p b { color: var(--text); font-weight: 600; }
+pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5; color: var(--cyan); white-space: pre-wrap; word-break: break-word; }
 .panel.warn { border-color: rgba(255, 210, 63, .55); box-shadow: 0 0 24px rgba(255, 210, 63, .2); }
 .panel.warn h3 { color: var(--sun-mid); }
 /* ----- Demo slide (pattern for live demos, see SKILL.md) ----- */
@@ -316,22 +317,42 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
         <p><b>Bridge:</b> "So how do we make our hosted SRE agent ready for this?"</p>
       </aside>
     </section>
-    <!-- ============ 05 Hosted agent setup ============ -->
+    <!-- ============ 05 Hosted agent setup: SRE agent optimizer-ready ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">Hosted agents</div>
       <h2 class="neon">Getting optimizer-ready</h2>
-      <div class="cols">
-        <ul class="neon-list">
-          <li>Optimization package + baseline config</li>
-          <li>Evaluation dataset (JSONL or registered)</li>
-          <li>Evaluators: built-in or custom</li>
-          <li>Run via Foundry Toolkit or <code>azd</code></li>
-        </ul>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h4>Baseline config</h4><p><code>.agent_configs/baseline/</code>: instructions, tools, skills, model. Read once at startup.</p></div>
+        <div class="step"><div class="n">02</div><h4>Dataset</h4><p>Past incidents as JSONL. The alert is the query, the known root cause is the ground truth.</p></div>
+        <div class="step"><div class="n">03</div><h4>Evaluators</h4><p>Built-in task adherence plus a custom rubric: right root cause? safe fix?</p></div>
+        <div class="step step--win"><div class="n">04</div><h4>Run</h4><p><code>azd ai agent optimize</code>. Candidates are drafts; the live agent is untouched.</p></div>
+      </div>
+      <div class="cols wide">
         <div class="panel">
-          <h3>Mock</h3>
-          <p>Placeholder: setup details.</p>
+          <h3>One incident, one row</h3>
+          <pre class="codeblock">{"name": "inc-0412",
+ "query": "HTTP 500 on /checkout since 14:05",
+ "ground_truth": "Release 2.31 dropped an index on orders"}</pre>
+        </div>
+        <div class="panel warn">
+          <h3>Tool calls run for real</h3>
+          <p>Every incident in the dataset is replayed against the agent. Give the SRE tools read-only access.</p>
         </div>
       </div>
+      <aside class="notes">
+        <p><i>~4 min. This is the "what do I actually have to do" slide. Keep it practical.</i></p>
+        <ul>
+          <li>"So how do we make our hosted SRE agent ready? Four steps, and only the first one touches code."</li>
+          <li><b>01 Baseline config:</b> "Move the things we want tuned out of the code and into a folder: .agent_configs/baseline. metadata.yaml with the model, instructions.md with the triage procedure, tools.json, and a skills folder. Then one call at startup, load_config(), and the agent uses whatever it returns. In Python that's the azure-ai-agentserver-optimization package; for .NET it's Azure.AI.AgentServer.Core."</li>
+          <li>"The nice part: the code never changes again. During a run the optimizer injects a candidate's config; normally the agent reads the baseline."</li>
+          <li><b>02 Dataset:</b> "This is where our SRE story pays off. We already have the perfect dataset: past incidents where we know the answer. One JSONL row per incident. The alert goes in query, the known root cause in ground_truth." <i>(Point at the row.)</i> "You can also generate a starter dataset with azd ai eval generate and refine it. Docs suggest 5 to 20 tasks."</li>
+          <li><b>03 Evaluators:</b> "How do we judge an answer? A built-in like task adherence, plus a custom rubric: did it find the right root cause, is the proposed fix safe. Weak evaluators give noisy scores, so spend time here."</li>
+          <li><b>04 Run:</b> "Then one command: azd ai agent optimize. Candidates are created as draft versions. The live agent isn't touched until you deploy one."</li>
+          <li><b>Warning:</b> "One thing to be careful about, especially for an SRE agent: the optimizer really invokes the agent on every incident, so tool calls run for real. You don't want a candidate triggering a rollback in prod. Give the tools read-only access."</li>
+        </ul>
+        <p><b>Point at:</b> the four cards, the JSONL row (query and ground_truth), then the yellow warning panel.</p>
+        <p><b>Bridge:</b> "Enough slides. Let's run it."</p>
+      </aside>
     </section>
     <!-- ============ 06 Live demo ============ -->
     <section class="slide slide--demo" data-scene="dim" data-demo="optimizer">
