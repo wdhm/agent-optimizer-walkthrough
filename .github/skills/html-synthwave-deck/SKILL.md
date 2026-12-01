@@ -17,7 +17,6 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
    | `{{KICKER}}` | Small mono label above the title (rendered as `// LABEL`) |
    | `{{TITLE_LINE_1}}`, `{{TITLE_LINE_2}}` | Big neon title, keep each line ≤ ~10 chars at 128px |
    | `{{SPEAKER_NAME}}`, `{{SPEAKER_ROLE}}`, `{{SPEAKER_META}}` | Bottom-left byline |
-   | `{{BADGE}}` | 2–3 letter monogram bottom-right |
    | `{{SECTION_KICKER}}`, `{{SLIDE_HEADING}}` | Content slide label + heading |
 3. Duplicate `<section class="slide slide--content">` for each content slide. Keep ≤ 4 bullets per slide; put one takeaway in the `.panel`.
 4. Verify `Select-String -Path <talk>\index.html -Pattern '\{\{'` returns nothing, then open the file.
@@ -46,7 +45,8 @@ All colors and fonts are CSS variables in `:root` at the top of the template.
 The stage always fills the whole window (no letterbox, no clipping). `fit()` scales by `s = min(innerWidth/1600, innerHeight/900)` and stretches the logical stage to `innerWidth/s × innerHeight/s` (minimum 1600×900). So:
 
 - Position content from the stage edges (`left/right/top/bottom` px) or with `%`. Never center with `display:grid; place-items:center` on an oversized item; it shifts off-screen.
-- Keep corner elements (byline, badge) clear of the nav in the bottom-right (nav: `right:56px; bottom:40px`).
+- Motion: only the blinking kicker cursor animates (shows the deck is live). The grid and everything else stay still. No logo or badge in the bottom right.
+- Keep corner elements (byline) clear of the nav in the bottom-right (nav: `right:56px; bottom:40px`).
 
 ## UI test before saying done (required)
 

@@ -57,11 +57,9 @@ body { font-family: var(--font-body); color: var(--text); }
     linear-gradient(to right, var(--grid) 2px, transparent 2px),
     linear-gradient(to bottom, var(--grid) 2px, transparent 2px);
   background-size: 80px 80px; opacity: .75;
-  animation: gridMove 2.4s linear infinite;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
           mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
 }
-@keyframes gridMove { from { background-position: 0 0; } to { background-position: 0 80px; } }
 .stage[data-scene="dim"] .floor { opacity: .35; }
 
 /* ===== Slides ===== */
@@ -125,7 +123,6 @@ body { font-family: var(--font-body); color: var(--text); }
 .byline .name::first-letter { color: var(--sun-top); }
 .byline .role { font-family: var(--font-mono); font-size: 18px; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .byline .meta { font-family: var(--font-mono); font-size: 18px; color: var(--cyan); margin-top: 6px; }
-.badge { position: absolute; right: 120px; bottom: 120px; z-index: 3; font-size: 96px; }
 
 /* ----- Content slide ----- */
 .slide--content h2 { font-size: 72px; margin: 18px 0 48px; }
@@ -168,7 +165,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 .nav button:hover:not(:disabled) { color: var(--cyan); border-color: var(--cyan); }
 .nav button:disabled { opacity: .3; cursor: default; }
 
-@media (prefers-reduced-motion: reduce) { .grid, .kicker .cursor { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kicker .cursor { animation: none; } }
 </style>
 </head>
 <body>
@@ -189,7 +186,6 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
         <div class="role">{{SPEAKER_ROLE}}</div>
         <div class="meta">{{SPEAKER_META}}</div>
       </div>
-      <div class="badge neon" aria-hidden="true">{{BADGE}}</div>
     </section>
 
     <!-- ============ SLIDE: content ============ -->
