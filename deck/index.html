@@ -354,18 +354,45 @@ pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5
         <p><b>Bridge:</b> "Enough slides. Let's run it."</p>
       </aside>
     </section>
-    <!-- ============ 06 Live demo ============ -->
-    <section class="slide slide--demo" data-scene="dim" data-demo="optimizer">
+    <!-- ============ 06 Live demo: optimize the SRE agent ============ -->
+    <section class="slide slide--content" data-scene="dim" data-demo="optimizer">
       <div class="kicker">Live demo</div>
-      <h2 class="neon">Optimize a hosted agent</h2>
-      <div class="panel">
-        <ul class="neon-list">
-          <li>Baseline score</li>
-          <li>Run the optimizer</li>
-          <li>Compare candidates</li>
-          <li>Apply the winner</li>
-        </ul>
+      <h2 class="neon">Optimize the SRE agent</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h4>Baseline</h4><p>Score today's agent on the past incidents.</p></div>
+        <div class="step"><div class="n">02</div><h4>Optimize</h4><p>Generate candidates and score them the same way.</p></div>
+        <div class="step"><div class="n">03</div><h4>Compare</h4><p>Candidates vs baseline. Best one gets &#9733;.</p></div>
+        <div class="step step--win"><div class="n">04</div><h4>Apply</h4><p>Review the diff, apply locally, deploy.</p></div>
       </div>
+      <div class="cols wide">
+        <div class="panel">
+          <h3>The commands</h3>
+          <pre class="codeblock">azd ai eval run start --eval sre-check --name baseline --wait
+azd ai agent optimize --eval sre-check --max-candidates 2
+azd ai agent optimize status &lt;job-id&gt;
+azd ai agent optimize apply --candidate &lt;id&gt;
+azd deploy</pre>
+        </div>
+        <div class="panel warn">
+          <h3>Cooking show</h3>
+          <p>A run takes 15&ndash;20 min, so this one was started before the talk.</p>
+        </div>
+      </div>
+      <aside class="notes">
+        <p><i>~8 min. Before the talk: deploy the agent, run the baseline, start the optimizer job and note the job ID. Have the portal job page and a terminal open.</i></p>
+        <ul>
+          <li>"Let's see it on the SRE agent. Same four steps as before, now for real."</li>
+          <li><b>01 Baseline:</b> "First we score today's agent on our past incidents." <i>(Show the baseline run output: pass rate and per-evaluator summary.)</i> "This is the number to beat."</li>
+          <li><b>02 Optimize:</b> "Then one command starts the optimizer. It reuses the same evaluation, so the same incidents and the same evaluators." <i>(Show the command and the output: job ID, portal link, and the note that candidates are drafts.)</i></li>
+          <li>"A run with two candidates takes 15 to 20 minutes. So, cooking show: here's one I started before the talk."</li>
+          <li><b>03 Compare:</b> <i>(Run optimize status, or open the job in the portal.)</i> "Here are the candidates against the baseline. The star is the best one. Let's look at what it changed in the triage instructions."</li>
+          <li><b>04 Apply:</b> "If we like it, apply writes the candidate config locally so we can review the diff. Nothing is live until we run azd deploy."</li>
+          <li>"And to be sure, rerun the same evaluation after deploy and compare with the baseline."</li>
+        </ul>
+        <p><b>Fallback:</b> if the network or the service is slow, show the finished job in the portal and walk through the results.</p>
+        <p><b>Point at:</b> the four cards as you go, the commands panel, then switch to the terminal or portal.</p>
+        <p><b>Bridge:</b> "So how do we read those results, and what did it cost?"</p>
+      </aside>
     </section>
 
     <!-- ============ 07 Results & cost ============ -->
