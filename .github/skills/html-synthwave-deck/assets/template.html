@@ -32,10 +32,11 @@ html, body { height: 100%; background: #07010f; overflow: hidden; }
 body { font-family: var(--font-body); color: var(--text); }
 
 /* ===== Fixed 1600x900 stage, scaled to fit the window ===== */
-.viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+.viewport { position: fixed; inset: 0; overflow: hidden; }
+/* Fills the window: logical size is at least 1600x900, grown to the window's aspect ratio (set by fit()), then scaled. No letterbox bars. */
 .stage {
-  position: relative; width: 1600px; height: 900px; flex: none;
-  transform-origin: center center; overflow: hidden;
+  position: absolute; left: 0; top: 0; width: 1600px; height: 900px;
+  transform-origin: 0 0; overflow: hidden;
   background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-horizon) 68%, #1a0636 68.2%, #0c0220 100%);
 }
 
@@ -119,12 +120,12 @@ body { font-family: var(--font-body); color: var(--text); }
 }
 .palm--left { left: -60px; transform: scaleX(-1); }
 .palm--right { right: 10px; }
-.byline { position: absolute; left: 120px; bottom: 70px; text-align: left; z-index: 3; }
+.byline { position: absolute; left: 120px; bottom: 120px; text-align: left; z-index: 3; }
 .byline .name { font-family: var(--font-display); font-weight: 700; font-size: 34px; }
 .byline .name::first-letter { color: var(--sun-top); }
 .byline .role { font-family: var(--font-mono); font-size: 18px; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .byline .meta { font-family: var(--font-mono); font-size: 18px; color: var(--cyan); margin-top: 6px; }
-.badge { position: absolute; right: 140px; bottom: 70px; z-index: 3; font-size: 96px; }
+.badge { position: absolute; right: 120px; bottom: 120px; z-index: 3; font-size: 96px; }
 
 /* ----- Content slide ----- */
 .slide--content h2 { font-size: 72px; margin: 18px 0 48px; }
@@ -153,7 +154,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 
 /* ===== Nav: prev / counter / next, bottom right ===== */
 .nav {
-  position: absolute; right: 32px; bottom: 24px; z-index: 10;
+  position: absolute; right: 56px; bottom: 40px; z-index: 10;
   display: flex; align-items: center; gap: 14px;
   font-family: var(--font-mono); font-size: 18px; letter-spacing: .15em; color: var(--muted);
 }
@@ -257,7 +258,10 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
   let i = 0;
 
   const fit = () => {
-    stage.style.transform = `scale(${Math.min(innerWidth / 1600, innerHeight / 900)})`;
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.width = `${innerWidth / s}px`;
+    stage.style.height = `${innerHeight / s}px`;
+    stage.style.transform = `scale(${s})`;
   };
 
   function go(n) {

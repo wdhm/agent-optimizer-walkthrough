@@ -39,7 +39,22 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
 
 ## Re-skinning
 
-All colors and fonts are CSS variables in `:root` at the top of the template. The stage is a fixed 1600×900 canvas scaled to fit any screen, so layout is pixel-stable on any projector.
+All colors and fonts are CSS variables in `:root` at the top of the template.
+
+## Stage / layout
+
+The stage always fills the whole window (no letterbox, no clipping). `fit()` scales by `s = min(innerWidth/1600, innerHeight/900)` and stretches the logical stage to `innerWidth/s × innerHeight/s` (minimum 1600×900). So:
+
+- Position content from the stage edges (`left/right/top/bottom` px) or with `%`. Never center with `display:grid; place-items:center` on an oversized item; it shifts off-screen.
+- Keep corner elements (byline, badge) clear of the nav in the bottom-right (nav: `right:56px; bottom:40px`).
+
+## UI test before saying done (required)
+
+Serve over http (Playwright blocks `file://`): `python -m http.server 8767 --directory <talk>`. Then, in one sequential Playwright script (not parallel calls), for each viewport 1280×720, 1536×730, 1920×1080, 1992×1150, 1000×900:
+
+1. Load `#1`, screenshot; go to every slide with `ArrowRight` and screenshot after the fade (wait for `transitionend`, or ≥700 ms with the page in front).
+2. Assert: stage rect = window (left/top 0, right/bottom = viewport), nav fully inside the window with padding, no overlap between nav and other elements, nothing clipped.
+3. Actually look at the screenshots. Delete them before committing.
 
 ## Present
 
