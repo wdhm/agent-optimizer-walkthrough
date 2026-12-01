@@ -26,6 +26,18 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
 - `slide--content` + `data-scene="dim"`: grid dimmed for readability.
 - `slide--demo` (commented-out pattern in the template): a `.panel` with a `.btn[data-action]` and a `.demo-console[data-output]`. Uncomment, give it a unique `data-demo="..."`, and wire the click handler in the `// ===== Demo wiring` block at the end of the script (typically `fetch` to a local backend). Each slide fires a `slide:enter` event when shown, useful for auto-loading demo state.
 
+## Diagram components (use inside `slide--content`)
+
+- `.flow`: left-to-right pipeline. `.node` boxes (`<b>` title + `<span>` text) separated by `<div class="arrow">&rarr;</div>`. `.node--hot` highlights the key box (wider, magenta). Add `.chips > .chip` for small tags.
+- `.steps`: grid of 4 numbered `.step` cards (`.n` number, `<h4>`, `<p>`). `.step--win` makes the final step yellow.
+- `.loopback`: small mono caption under a flow/steps row (`<b>&#8635;</b> text`).
+- `.panel.wide` / `.cols.wide`: panel or two-column row with top spacing. `.panel.warn`: yellow warning panel.
+- Keep slides to one diagram + at most one panel row. Don't use inline styles.
+
+## Speaker notes
+
+Notes live in `<talk>/notes.md`, not in the HTML (no notes overlay, see Navigation). One section per slide, `## NN · Kicker: Heading (~min)`, with **Say** / **Point at** / **Bridge**, plus a "Possible questions" list at the end. Write the story around one concrete example the audience recognises. Only state what's publicly documented.
+
 ## Navigation (fixed rules, keep them)
 
 - **Only** `←` (back) and `→` (forward). No other hotkeys: no Space/PgUp/PgDn/Home/End, no fullscreen key, no notes key, no click-to-advance.

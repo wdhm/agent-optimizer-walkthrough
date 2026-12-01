@@ -135,6 +135,28 @@ ul.neon-list li::before { content: "▸"; position: absolute; left: 0; color: va
 .panel p { font-size: 26px; line-height: 1.45; color: var(--muted); }
 code { font-family: var(--font-mono); color: var(--sun-mid); }
 
+/* ----- Diagram components: .flow (left-to-right pipeline) and .steps (numbered cards) ----- */
+.flow { display: flex; align-items: stretch; gap: 16px; }
+.flow .arrow { align-self: center; font-family: var(--font-mono); font-size: 34px; color: var(--magenta); text-shadow: 0 0 10px var(--magenta); }
+.node, .step {
+  flex: 1; background: rgba(18, 4, 40, .78); border: 2px solid rgba(62, 232, 255, .4); border-radius: 12px;
+  padding: 22px 24px; box-shadow: 0 0 18px rgba(62, 232, 255, .15);
+}
+.node { text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.node--hot { flex: 1.5; border-color: var(--magenta); box-shadow: 0 0 22px rgba(255, 60, 242, .35); }
+.node b, .step h4 { display: block; font-family: var(--font-display); font-size: 21px; letter-spacing: .06em; text-transform: uppercase; color: var(--text); margin-bottom: 10px; }
+.node span, .step p { font-size: 21px; line-height: 1.4; color: var(--muted); }
+.chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-family: var(--font-mono); font-size: 16px; padding: 4px 12px; border: 1px solid rgba(62, 232, 255, .5); border-radius: 999px; color: var(--cyan); }
+.loopback { font-family: var(--font-mono); font-size: 18px; letter-spacing: .12em; color: var(--muted); margin-top: 18px; }
+.loopback b { color: var(--magenta); font-weight: 700; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.step .n { font-family: var(--font-display); font-size: 40px; font-weight: 900; color: var(--cyan); text-shadow: 0 0 12px rgba(62, 232, 255, .6); margin-bottom: 8px; }
+.step--win { border-color: var(--sun-mid); box-shadow: 0 0 22px rgba(255, 210, 63, .3); }
+.step--win .n { color: var(--sun-mid); text-shadow: 0 0 12px rgba(255, 210, 63, .6); }
+.slide--content .wide { margin-top: 30px; }
+.panel.warn { border-color: rgba(255, 210, 63, .55); box-shadow: 0 0 24px rgba(255, 210, 63, .2); }
+.panel.warn h3 { color: var(--sun-mid); }
 /* ----- Demo slide (pattern for live demos, see SKILL.md) ----- */
 .slide--demo h2 { font-size: 56px; margin: 12px 0 28px; }
 .demo-console { font-family: var(--font-mono); font-size: 20px; line-height: 1.5; height: 520px; overflow: auto; white-space: pre-wrap; margin-top: 20px; }
@@ -178,39 +200,50 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
       <svg class="palm palm--right" aria-hidden="true"><use href="#palm"/></svg>
     </section>
 
-    <!-- ============ 02 The problem ============ -->
+    <!-- ============ 02 The problem: SRE agent example ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">The problem</div>
-      <h2 class="neon">Prompt tuning is manual</h2>
-      <div class="cols">
-        <ul class="neon-list">
-          <li>Write instructions by hand</li>
-          <li>Test, find weak spots, rewrite</li>
-          <li>Repeat - slow, subjective, does not scale</li>
-        </ul>
-        <div class="panel">
-          <h3>Mock</h3>
-          <p>Placeholder takeaway for this slide.</p>
-        </div>
+      <h2 class="neon">Meet the SRE agent</h2>
+      <div class="flow">
+        <div class="node"><b>Prod incident</b><span>Error alert fires</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node node--hot"><b>Agent loop</b><span>Investigates the failure</span>
+          <div class="chips"><span class="chip">app logs</span><span class="chip">release pipeline</span><span class="chip">source code</span></div></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node"><b>Root cause + fix</b><span>Proposed to the on-call</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node"><b>Memory</b><span>Saved to a vector DB</span></div>
+      </div>
+      <div class="loopback"><b>&#8635;</b> next incident: search memory first, don't start from zero</div>
+      <div class="panel wide">
+        <h3>But who tunes the agent itself?</h3>
+        <p>Instructions, tool descriptions and model choice are hand-written, tried on a few incidents and changed on gut feeling. Memory recalls past incidents; it doesn't make the agent better at troubleshooting.</p>
       </div>
     </section>
-    <!-- ============ 03 What it is ============ -->
+
+    <!-- ============ 03 What it is: optimizer loop on the SRE agent ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">What it is</div>
       <h2 class="neon">An eval-driven loop</h2>
-      <div class="cols">
-        <ul class="neon-list">
-          <li>Evaluate the baseline</li>
-          <li>Generate candidates</li>
-          <li>Evaluate candidates on the same dataset</li>
-          <li>Rank and recommend</li>
-        </ul>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h4>Baseline</h4><p>Run today's SRE agent on past incidents with a known root cause. Score it.</p></div>
+        <div class="step"><div class="n">02</div><h4>Candidates</h4><p>Rewritten triage instructions, sharper tool descriptions, skills, other models.</p></div>
+        <div class="step"><div class="n">03</div><h4>Evaluate</h4><p>Same incidents, same evaluators: did it find the right root cause and fix?</p></div>
+        <div class="step step--win"><div class="n">04</div><h4>Rank</h4><p>Composite score 0.0&ndash;1.0. Best candidate &#9733;. Apply and redeploy.</p></div>
+      </div>
+      <div class="loopback"><b>&#8635;</b> runs in the cloud &middot; no change to the agent's core logic</div>
+      <div class="cols wide">
         <div class="panel">
-          <h3>Mock</h3>
-          <p>Placeholder: loop diagram goes here.</p>
+          <h3>Memory vs optimizer</h3>
+          <p>Memory: &ldquo;have we seen this exact error?&rdquo;<br>Optimizer: &ldquo;is the agent better at troubleshooting, in general?&rdquo;</p>
+        </div>
+        <div class="panel warn">
+          <h3>Heads up</h3>
+          <p>Tools are really called during a run. Use read-only or isolated resources.</p>
         </div>
       </div>
     </section>
+
     <!-- ============ 04 What it improves ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">What it improves</div>
