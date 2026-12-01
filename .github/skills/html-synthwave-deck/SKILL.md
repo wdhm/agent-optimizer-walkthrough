@@ -1,6 +1,6 @@
 ---
 name: html-synthwave-deck
-description: Create a self-contained HTML slide deck with a retro synthwave / 80s outrun theme (neon gradient title, striped sun, perspective grid, palms), keyboard navigation, slide counter, speaker notes and an optional live-demo slide pattern. Use when the user asks for an HTML presentation, talk deck, Tech SHOT slides, or a "synthwave/retro/outrun" deck.
+description: Create a self-contained HTML slide deck with a retro synthwave / 80s outrun theme (neon gradient title, striped sun, perspective grid, palms), keyboard navigation, slide counter and an optional live-demo slide pattern. Use when the user asks for an HTML presentation, talk deck, Tech SHOT slides, or a "synthwave/retro/outrun" deck.
 ---
 
 # HTML synthwave deck
@@ -16,7 +16,6 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
    | `{{DECK_TITLE}}` | Browser tab title |
    | `{{KICKER}}` | Small mono label above the title (rendered as `// LABEL`) |
    | `{{TITLE_LINE_1}}`, `{{TITLE_LINE_2}}` | Big neon title, keep each line ≤ ~10 chars at 128px |
-   | `{{SPEAKER_NAME}}`, `{{SPEAKER_ROLE}}`, `{{SPEAKER_META}}` | Bottom-left byline |
    | `{{SECTION_KICKER}}`, `{{SLIDE_HEADING}}` | Content slide label + heading |
 3. Duplicate `<section class="slide slide--content">` for each content slide. Keep ≤ 4 bullets per slide; put one takeaway in the `.panel`.
 4. Verify `Select-String -Path <talk>\index.html -Pattern '\{\{'` returns nothing, then open the file.
@@ -45,8 +44,8 @@ All colors and fonts are CSS variables in `:root` at the top of the template.
 The stage always fills the whole window (no letterbox, no clipping). `fit()` scales by `s = min(innerWidth/1600, innerHeight/900)` and stretches the logical stage to `innerWidth/s × innerHeight/s` (minimum 1600×900). So:
 
 - Position content from the stage edges (`left/right/top/bottom` px) or with `%`. Never center with `display:grid; place-items:center` on an oversized item; it shifts off-screen.
-- Motion: only the blinking kicker cursor animates (shows the deck is live). The grid and everything else stay still. No logo or badge in the bottom right.
-- Keep corner elements (byline) clear of the nav in the bottom-right (nav: `right:56px; bottom:40px`).
+- Motion: only the blinking kicker cursor animates (shows the deck is live). The grid and everything else stay still. No logo/badge and no speaker byline on the title slide.
+- Keep anything placed near the bottom-right clear of the nav (nav: `right:56px; bottom:40px`).
 
 ## UI test before saying done (required)
 

@@ -118,11 +118,6 @@ body { font-family: var(--font-body); color: var(--text); }
 }
 .palm--left { left: -60px; transform: scaleX(-1); }
 .palm--right { right: 10px; }
-.byline { position: absolute; left: 120px; bottom: 120px; text-align: left; z-index: 3; }
-.byline .name { font-family: var(--font-display); font-weight: 700; font-size: 34px; }
-.byline .name::first-letter { color: var(--sun-top); }
-.byline .role { font-family: var(--font-mono); font-size: 18px; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
-.byline .meta { font-family: var(--font-mono); font-size: 18px; color: var(--cyan); margin-top: 6px; }
 
 /* ----- Content slide ----- */
 .slide--content h2 { font-size: 72px; margin: 18px 0 48px; }
@@ -181,11 +176,6 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
       <div class="sun" aria-hidden="true"></div>
       <svg class="palm palm--left" aria-hidden="true"><use href="#palm"/></svg>
       <svg class="palm palm--right" aria-hidden="true"><use href="#palm"/></svg>
-      <div class="byline">
-        <div class="name">{{SPEAKER_NAME}}</div>
-        <div class="role">{{SPEAKER_ROLE}}</div>
-        <div class="meta">{{SPEAKER_META}}</div>
-      </div>
     </section>
 
     <!-- ============ SLIDE: content ============ -->
