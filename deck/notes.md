@@ -6,7 +6,7 @@ Frame the example as *"here's how this could look"*, a pattern we see at custome
 
 ---
 
-## 02 · The problem: Meet the SRE agent (~3 min)
+## 02 · A customer scenario: Meet the SRE agent (~3 min)
 
 **Say**
 
@@ -24,7 +24,7 @@ Frame the example as *"here's how this could look"*, a pattern we see at custome
 
 ---
 
-## 03 · What it is: An eval-driven loop (~3 min)
+## 03 · What is Agent Optimizer: An eval-driven loop (~3 min)
 
 **Say**
 
