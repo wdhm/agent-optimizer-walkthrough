@@ -182,6 +182,24 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 .nav button:hover:not(:disabled) { color: var(--cyan); border-color: var(--cyan); }
 .nav button:disabled { opacity: .3; cursor: default; }
 
+.nav .nav-notes { width: auto; padding: 0 10px; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; margin-right: 6px; }
+.nav .nav-notes[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); }
+
+/* ===== Speaker notes: <aside class="notes"> per slide, shown via the Notes button ===== */
+.slide aside.notes { display: none; }
+.notes-panel {
+  position: fixed; left: 24px; bottom: 24px; z-index: 20; display: none;
+  width: min(760px, 60vw); max-height: 50vh; overflow: auto; padding: 18px 22px;
+  background: rgba(14, 4, 32, .94); border: 1px solid rgba(185, 168, 230, .35); border-radius: 10px;
+  font: 16px/1.5 var(--font-body); color: #e9e2ff;
+  scrollbar-width: thin; scrollbar-color: rgba(185, 168, 230, .45) transparent;
+}
+.notes-panel.open { display: block; }
+.notes-panel h5 { margin: 0 0 8px; font: 700 12px/1 var(--font-mono); letter-spacing: .25em; text-transform: uppercase; color: var(--cyan); }
+.notes-panel p, .notes-panel ul { margin: 0 0 10px; }
+.notes-panel ul { padding-left: 20px; }
+.notes-panel b { color: #fff; }
+
 @media (prefers-reduced-motion: reduce) { .kicker .cursor { animation: none; } }
 </style>
 </head>
@@ -219,6 +237,20 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
         <h3>But who tunes the agent itself?</h3>
         <p>Instructions, tool descriptions and model choice are hand-written, tried on a few incidents and changed on gut feeling. Memory recalls past incidents; it doesn't make the agent better at troubleshooting.</p>
       </div>
+      <aside class="notes">
+        <p><i>~3 min. Frame it as "here's how this could look", a pattern seen at customers. Don't name the customer or claim they use the optimizer.</i></p>
+        <ul>
+          <li>"Let's make this concrete. Picture an SRE agent, a pattern I've seen at customers."</li>
+          <li>"It's wired into three things: the application logs, the release pipeline and the source code."</li>
+          <li>"When an error alert fires in production, the agent runs a loop. It reads the logs, checks what was released recently, looks at the code that changed, and proposes a root cause and a fix to the on-call engineer."</li>
+          <li>"And it has a memory. Every incident it solves, the error plus how it was solved, is saved to a vector database. Before the next run it searches that memory first, so a similar error doesn't start from zero."</li>
+          <li><i>(Pause)</i> "So that's a pretty good agent. But here's the question nobody asks: <b>who tunes the agent itself?</b>"</li>
+          <li>"The instructions, the triage steps, the descriptions of the log, pipeline and code tools, which model to use: all hand-written. Tried on a handful of incidents. Changed on gut feeling."</li>
+          <li>"Memory doesn't fix that. It recalls <i>this exact</i> incident. It doesn't make the agent better at troubleshooting the next new one."</li>
+        </ul>
+        <p><b>Point at:</b> the flow left to right, then the magenta Agent loop box, then the panel.</p>
+        <p><b>Bridge:</b> "That manual tune-test-tweak loop is exactly what the Agent Optimizer automates."</p>
+      </aside>
     </section>
 
     <!-- ============ 03 What is Agent Optimizer: loop on the SRE agent ============ -->
@@ -235,6 +267,20 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
         <h3>Memory vs optimizer</h3>
         <p>Memory: &ldquo;have we seen this exact error?&rdquo;<br>Optimizer: &ldquo;is the agent better at troubleshooting, in general?&rdquo;</p>
       </div>
+      <aside class="notes">
+        <p><i>~3 min.</i></p>
+        <ul>
+          <li>"The optimizer runs a closed loop, in four steps. Let's run it on our SRE agent."</li>
+          <li><b>01 Baseline:</b> "It runs today's agent against a dataset of tasks. For us: past incidents where we <i>know</i> the root cause. Each answer is scored. That's the baseline."</li>
+          <li><b>02 Candidates:</b> "Then it generates alternative configurations, called candidates: rewritten triage instructions, sharper tool descriptions, skills, or a different model."</li>
+          <li><b>03 Evaluate:</b> "Every candidate runs against the <i>same</i> incidents with the <i>same</i> evaluators. Did it find the right root cause and fix?"</li>
+          <li><b>04 Rank:</b> "Ranked by a composite score between 0 and 1, best candidate gets a star. You review it, apply it and redeploy."</li>
+          <li>"It all runs in the cloud. For a hosted agent you make it optimizer-ready once; after that, no changes to the agent's core logic between runs."</li>
+          <li><b>Memory vs optimizer:</b> "These don't compete. Memory answers <i>have we seen this exact error?</i> The optimizer answers <i>is the agent better at troubleshooting, in general?</i> You want both."</li>
+        </ul>
+        <p><b>Point at:</b> the four cards left to right, land on the yellow 04 Rank card, finish on the panel.</p>
+        <p><b>Bridge:</b> "So what exactly can it change in our agent? Let's look."</p>
+      </aside>
     </section>
 
     <!-- ============ 04 What it improves ============ -->
@@ -317,6 +363,14 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
           <p>Questions and open floor.</p>
         </div>
       </div>
+      <aside class="notes">
+        <p><b>Possible questions</b></p>
+        <ul>
+          <li><i>"Can it learn from the incidents we already have, like our vector DB does?"</i> Yes, via <b>skill optimization (preview)</b>: it learns reusable skills from recorded conversations in Application Insights. For hosted agents, baseline/candidate evaluation isn't supported there; you adopt the published skill versions.</li>
+          <li><i>"Where does the dataset come from?"</i> A local JSONL file or a dataset registered in the Foundry project, including one generated from agent traces.</li>
+          <li><i>"What does it cost?"</i> Prompt agents get a cost estimate in the portal before the run, and measured token usage is available after it.</li>
+        </ul>
+      </aside>
     </section>
     <!-- ============ SLIDE PATTERN: live demo (copy, uncomment, wire up in the demo script below) ============
     <section class="slide slide--demo" data-scene="dim" data-demo="my-demo">
@@ -330,11 +384,13 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
     ===================================================================================================== -->
 
     <nav class="nav" aria-label="Slide navigation">
+      <button id="notes" class="nav-notes" aria-pressed="false" aria-label="Toggle speaker notes">Notes</button>
       <button id="prev" aria-label="Previous slide">&lsaquo;</button>
       <span><b id="cur">01</b> / <span id="total">01</span></span>
       <button id="next" aria-label="Next slide">&rsaquo;</button>
     </nav>
   </main>
+  <div class="notes-panel" id="notes-panel" aria-live="polite"></div>
 </div>
 
 <!-- Shared palm silhouette (original, generic) -->
@@ -355,7 +411,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 </svg>
 
 <script>
-// ===== Deck engine: scaling, counter, navigation (← → keys + bottom-right buttons only) =====
+// ===== Deck engine: scaling, counter, navigation (← → keys + bottom-right buttons only), notes toggle =====
 (() => {
   const stage = document.getElementById('stage');
   const slides = [...stage.querySelectorAll('.slide')];
@@ -364,7 +420,15 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
   const prev = document.getElementById('prev');
   const next = document.getElementById('next');
   const pad = n => String(n).padStart(2, '0');
+  const notesBtn = document.getElementById('notes');
+  const notesPanel = document.getElementById('notes-panel');
   let i = 0;
+
+  const renderNotes = () => {
+    const aside = slides[i].querySelector('aside.notes');
+    notesPanel.innerHTML = `<h5>Notes &middot; ${pad(i + 1)}</h5>` + (aside ? aside.innerHTML : '<p>No notes for this slide.</p>');
+    notesPanel.scrollTop = 0;
+  };
 
   const fit = () => {
     const s = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -382,6 +446,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
     prev.disabled = i === 0;
     next.disabled = i === slides.length - 1;
     if (location.hash !== `#${i + 1}`) history.replaceState(null, '', `#${i + 1}`);
+    renderNotes();
     slides[i].dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
   }
 
@@ -392,6 +457,10 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
   });
   prev.addEventListener('click', () => go(i - 1));
   next.addEventListener('click', () => go(i + 1));
+  notesBtn.addEventListener('click', () => {
+    const open = notesPanel.classList.toggle('open');
+    notesBtn.setAttribute('aria-pressed', String(open));
+  });
 
   addEventListener('resize', fit);
   addEventListener('hashchange', () => go((parseInt(location.hash.slice(1), 10) || 1) - 1));

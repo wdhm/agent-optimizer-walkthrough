@@ -36,13 +36,13 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
 
 ## Speaker notes
 
-Notes live in `<talk>/notes.md`, not in the HTML (no notes overlay, see Navigation). One section per slide, `## NN · Kicker: Heading (~min)`, with **Say** / **Point at** / **Bridge**, plus a "Possible questions" list at the end. Write the story around one concrete example the audience recognises. Only state what's publicly documented.
+Notes live inside each slide as `<aside class="notes">` (hidden on the slide). The **Notes** button in the bottom-right nav toggles a panel (bottom-left, max 60vw / 50vh, scrolls) that shows the current slide's notes and follows navigation. Per slide: timing line, the spoken lines as a list, **Point at** and **Bridge**. Put "Possible questions" in the notes of the last (discussion) slide. Don't keep a separate notes file. Write the story around one concrete example the audience recognises. Only state what's publicly documented.
 
 ## Navigation (fixed rules, keep them)
 
 - **Only** `←` (back) and `→` (forward). No other hotkeys: no Space/PgUp/PgDn/Home/End, no fullscreen key, no notes key, no click-to-advance.
-- A minimal nav in the bottom-right corner: `‹  01 / 05  ›` with prev/next buttons and a current/total counter. Prev is disabled on the first slide and next on the last.
-- No fullscreen and no speaker-notes overlay in v1. Use the browser's own F11 if needed.
+- A minimal nav in the bottom-right corner: `NOTES  ‹  01 / 05  ›` with a notes toggle (button only, no key), prev/next buttons and a current/total counter. Prev is disabled on the first slide and next on the last.
+- No fullscreen in v1. Use the browser's own F11 if needed.
 - Arrow keys are ignored while focus is in an input/textarea on demo slides.
 - The URL hash (`#3`) tracks the current slide, so reloading keeps your place.
 - Every new deck must keep this navigation as is. Don't add new shortcuts unless the user asks for them.

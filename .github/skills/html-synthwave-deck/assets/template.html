@@ -182,6 +182,24 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 .nav button:hover:not(:disabled) { color: var(--cyan); border-color: var(--cyan); }
 .nav button:disabled { opacity: .3; cursor: default; }
 
+.nav .nav-notes { width: auto; padding: 0 10px; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; margin-right: 6px; }
+.nav .nav-notes[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); }
+
+/* ===== Speaker notes: <aside class="notes"> per slide, shown via the Notes button ===== */
+.slide aside.notes { display: none; }
+.notes-panel {
+  position: fixed; left: 24px; bottom: 24px; z-index: 20; display: none;
+  width: min(760px, 60vw); max-height: 50vh; overflow: auto; padding: 18px 22px;
+  background: rgba(14, 4, 32, .94); border: 1px solid rgba(185, 168, 230, .35); border-radius: 10px;
+  font: 16px/1.5 var(--font-body); color: #e9e2ff;
+  scrollbar-width: thin; scrollbar-color: rgba(185, 168, 230, .45) transparent;
+}
+.notes-panel.open { display: block; }
+.notes-panel h5 { margin: 0 0 8px; font: 700 12px/1 var(--font-mono); letter-spacing: .25em; text-transform: uppercase; color: var(--cyan); }
+.notes-panel p, .notes-panel ul { margin: 0 0 10px; }
+.notes-panel ul { padding-left: 20px; }
+.notes-panel b { color: #fff; }
+
 @media (prefers-reduced-motion: reduce) { .kicker .cursor { animation: none; } }
 </style>
 </head>
@@ -229,11 +247,13 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
     ===================================================================================================== -->
 
     <nav class="nav" aria-label="Slide navigation">
+      <button id="notes" class="nav-notes" aria-pressed="false" aria-label="Toggle speaker notes">Notes</button>
       <button id="prev" aria-label="Previous slide">&lsaquo;</button>
       <span><b id="cur">01</b> / <span id="total">01</span></span>
       <button id="next" aria-label="Next slide">&rsaquo;</button>
     </nav>
   </main>
+  <div class="notes-panel" id="notes-panel" aria-live="polite"></div>
 </div>
 
 <!-- Shared palm silhouette (original, generic) -->
@@ -254,7 +274,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 </svg>
 
 <script>
-// ===== Deck engine: scaling, counter, navigation (← → keys + bottom-right buttons only) =====
+// ===== Deck engine: scaling, counter, navigation (← → keys + bottom-right buttons only), notes toggle =====
 (() => {
   const stage = document.getElementById('stage');
   const slides = [...stage.querySelectorAll('.slide')];
@@ -263,7 +283,15 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
   const prev = document.getElementById('prev');
   const next = document.getElementById('next');
   const pad = n => String(n).padStart(2, '0');
+  const notesBtn = document.getElementById('notes');
+  const notesPanel = document.getElementById('notes-panel');
   let i = 0;
+
+  const renderNotes = () => {
+    const aside = slides[i].querySelector('aside.notes');
+    notesPanel.innerHTML = `<h5>Notes &middot; ${pad(i + 1)}</h5>` + (aside ? aside.innerHTML : '<p>No notes for this slide.</p>');
+    notesPanel.scrollTop = 0;
+  };
 
   const fit = () => {
     const s = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -281,6 +309,7 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
     prev.disabled = i === 0;
     next.disabled = i === slides.length - 1;
     if (location.hash !== `#${i + 1}`) history.replaceState(null, '', `#${i + 1}`);
+    renderNotes();
     slides[i].dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
   }
 
@@ -291,6 +320,10 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
   });
   prev.addEventListener('click', () => go(i - 1));
   next.addEventListener('click', () => go(i + 1));
+  notesBtn.addEventListener('click', () => {
+    const open = notesPanel.classList.toggle('open');
+    notesBtn.setAttribute('aria-pressed', String(open));
+  });
 
   addEventListener('resize', fit);
   addEventListener('hashchange', () => go((parseInt(location.hash.slice(1), 10) || 1) - 1));
