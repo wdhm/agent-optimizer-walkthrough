@@ -178,23 +178,120 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
       <svg class="palm palm--right" aria-hidden="true"><use href="#palm"/></svg>
     </section>
 
-    <!-- ============ SLIDE: content ============ -->
+    <!-- ============ 02 The problem ============ -->
     <section class="slide slide--content" data-scene="dim">
-      <div class="kicker">Why</div>
-      <h2 class="neon">Placeholder heading</h2>
+      <div class="kicker">The problem</div>
+      <h2 class="neon">Prompt tuning is manual</h2>
       <div class="cols">
         <ul class="neon-list">
-          <li>Placeholder point one</li>
-          <li>Placeholder point two with <code>inline code</code></li>
-          <li>Placeholder point three</li>
+          <li>Write instructions by hand</li>
+          <li>Test, find weak spots, rewrite</li>
+          <li>Repeat - slow, subjective, does not scale</li>
         </ul>
         <div class="panel">
-          <h3>Side note</h3>
-          <p>Placeholder panel text. Use panels for callouts, definitions or one key takeaway.</p>
+          <h3>Mock</h3>
+          <p>Placeholder takeaway for this slide.</p>
         </div>
       </div>
     </section>
+    <!-- ============ 03 What it is ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">What it is</div>
+      <h2 class="neon">An eval-driven loop</h2>
+      <div class="cols">
+        <ul class="neon-list">
+          <li>Evaluate the baseline</li>
+          <li>Generate candidates</li>
+          <li>Evaluate candidates on the same dataset</li>
+          <li>Rank and recommend</li>
+        </ul>
+        <div class="panel">
+          <h3>Mock</h3>
+          <p>Placeholder: loop diagram goes here.</p>
+        </div>
+      </div>
+    </section>
+    <!-- ============ 04 What it improves ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">What it improves</div>
+      <h2 class="neon">What gets optimized</h2>
+      <div class="cols">
+        <ul class="neon-list">
+          <li>Instructions</li>
+          <li>Skills (hosted agents)</li>
+          <li>Function-calling tool descriptions</li>
+          <li>Model selection</li>
+        </ul>
+        <div class="panel">
+          <h3>Prompt agents</h3>
+          <p>Can also be optimized in the Foundry portal (Optimize tab).</p>
+        </div>
+      </div>
+    </section>
+    <!-- ============ 05 Hosted agent setup ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Hosted agents</div>
+      <h2 class="neon">Getting optimizer-ready</h2>
+      <div class="cols">
+        <ul class="neon-list">
+          <li>Optimization package + baseline config</li>
+          <li>Evaluation dataset (JSONL or registered)</li>
+          <li>Evaluators: built-in or custom</li>
+          <li>Run via Foundry Toolkit or <code>azd</code></li>
+        </ul>
+        <div class="panel">
+          <h3>Mock</h3>
+          <p>Placeholder: setup details.</p>
+        </div>
+      </div>
+    </section>
+    <!-- ============ 06 Live demo ============ -->
+    <section class="slide slide--demo" data-scene="dim" data-demo="optimizer">
+      <div class="kicker">Live demo</div>
+      <h2 class="neon">Optimize a hosted agent</h2>
+      <div class="panel">
+        <ul class="neon-list">
+          <li>Baseline score</li>
+          <li>Run the optimizer</li>
+          <li>Compare candidates</li>
+          <li>Apply the winner</li>
+        </ul>
+      </div>
+    </section>
 
+    <!-- ============ 07 Results & cost ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Results</div>
+      <h2 class="neon">Reading the results</h2>
+      <div class="cols">
+        <ul class="neon-list">
+          <li>Composite score 0.0 - 1.0</li>
+          <li>Candidate vs baseline</li>
+          <li>Per-evaluator breakdown</li>
+          <li>Token usage and cost</li>
+        </ul>
+        <div class="panel">
+          <h3>Mock</h3>
+          <p>Placeholder: results screenshot or table.</p>
+        </div>
+      </div>
+    </section>
+    <!-- ============ 08 Takeaways ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Takeaways</div>
+      <h2 class="neon">Wrap-up</h2>
+      <div class="cols">
+        <ul class="neon-list">
+          <li>Placeholder takeaway one</li>
+          <li>Placeholder takeaway two</li>
+          <li>Placeholder takeaway three</li>
+        </ul>
+        <div class="panel">
+          <h3>Discussion</h3>
+          <p>Questions and open floor.</p>
+        </div>
+      </div>
+    </section>
     <!-- ============ SLIDE PATTERN: live demo (copy, uncomment, wire up in the demo script below) ============
     <section class="slide slide--demo" data-scene="dim" data-demo="my-demo">
       <div class="kicker">Live demo</div>
