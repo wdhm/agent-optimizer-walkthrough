@@ -155,6 +155,10 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 .step--win { border-color: var(--sun-mid); box-shadow: 0 0 22px rgba(255, 210, 63, .3); }
 .step--win .n { color: var(--sun-mid); text-shadow: 0 0 12px rgba(255, 210, 63, .6); }
 .slide--content .wide { margin-top: 30px; }
+.steps--2 { grid-template-columns: repeat(2, 1fr); gap: 20px 24px; }
+.step .tag { font-family: var(--font-mono); font-size: 16px; letter-spacing: .04em; text-transform: none; color: var(--cyan); margin-left: 12px; }
+.step .tag--hot { color: var(--magenta); }
+.step p b { color: var(--text); font-weight: 600; }
 .panel.warn { border-color: rgba(255, 210, 63, .55); box-shadow: 0 0 24px rgba(255, 210, 63, .2); }
 .panel.warn h3 { color: var(--sun-mid); }
 /* ----- Demo slide (pattern for live demos, see SKILL.md) ----- */
@@ -283,22 +287,35 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
       </aside>
     </section>
 
-    <!-- ============ 04 What it improves ============ -->
+    <!-- ============ 04 What it improves: targets on the SRE agent ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">What it improves</div>
-      <h2 class="neon">What gets optimized</h2>
-      <div class="cols">
-        <ul class="neon-list">
-          <li>Instructions</li>
-          <li>Skills (hosted agents)</li>
-          <li>Function-calling tool descriptions</li>
-          <li>Model selection</li>
-        </ul>
-        <div class="panel">
-          <h3>Prompt agents</h3>
-          <p>Can also be optimized in the Foundry portal (Optimize tab).</p>
-        </div>
+      <h2 class="neon">Four knobs to tune</h2>
+      <div class="steps steps--2">
+        <div class="step"><h4>Instructions <span class="tag">instructions.md</span></h4>
+          <p><b>Today:</b> hand-written triage steps.<br><b>Optimized:</b> a rewritten procedure, e.g. &ldquo;check the latest release before digging through logs&rdquo;.</p></div>
+        <div class="step"><h4>Tool descriptions <span class="tag">tools.json</span></h4>
+          <p><b>Today:</b> &ldquo;search_logs: searches logs&rdquo;.<br><b>Optimized:</b> when to call it and what each parameter means. Types and required fields stay the same.</p></div>
+        <div class="step"><h4>Skills <span class="tag">skills/</span><span class="tag tag--hot">hosted only</span></h4>
+          <p><b>Today:</b> a rollback-analysis SKILL.md.<br><b>Optimized:</b> its body refined, same purpose.</p></div>
+        <div class="step"><h4>Model <span class="tag">model_search_space</span></h4>
+          <p><b>Today:</b> one model, picked by habit.<br><b>Optimized:</b> candidate deployments compared for the best quality-to-cost trade-off.</p></div>
       </div>
+      <div class="loopback">prompt agents: instructions, tools and model in the portal &middot; hosted agents: + skills</div>
+      <aside class="notes">
+        <p><i>~3 min.</i></p>
+        <ul>
+          <li>"So what can the optimizer actually change in our SRE agent? Four things, and they're all configuration, not code."</li>
+          <li><b>Instructions:</b> "The triage procedure. Today someone wrote 'look at the logs, then the code'. A candidate might rewrite it to check the latest release first, because that's where most of our incidents came from. And it's scored on our past incidents, not on gut feeling."</li>
+          <li><b>Tool descriptions:</b> "The agent picks tools based on their descriptions. 'search_logs: searches logs' doesn't tell it <i>when</i> to use it. The optimizer sharpens the tool and parameter descriptions. It never changes types, defaults or required fields."</li>
+          <li><b>Skills:</b> "Hosted agents only. If you have a skill, say rollback analysis, it refines the body of that skill while keeping its purpose."</li>
+          <li><b>Model:</b> "And it can run the same agent across several model deployments. Maybe a smaller model finds the root cause just as well, at a lower cost."</li>
+          <li>"For a hosted agent each of these is a file or setting: instructions.md, tools.json, a skills folder, and model_search_space in eval.yaml. A target is only activated if that input exists."</li>
+          <li>"Prompt agents get instructions, tools and model from the Optimize tab in the portal. Hosted agents add skills."</li>
+        </ul>
+        <p><b>Point at:</b> the four cards, top-left to bottom-right; the magenta &ldquo;hosted only&rdquo; tag; the line at the bottom.</p>
+        <p><b>Bridge:</b> "So how do we make our hosted SRE agent ready for this?"</p>
+      </aside>
     </section>
     <!-- ============ 05 Hosted agent setup ============ -->
     <section class="slide slide--content" data-scene="dim">
