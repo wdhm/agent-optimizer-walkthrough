@@ -69,7 +69,6 @@ body { font-family: var(--font-body); color: var(--text); }
   opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility .45s;
 }
 .slide.active { opacity: 1; visibility: visible; }
-.notes { display: none; }
 
 .kicker {
   font-family: var(--font-mono); font-weight: 700; font-size: 22px;
@@ -152,16 +151,21 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
   border: 0; border-radius: 8px; padding: 14px 28px; cursor: pointer; box-shadow: 0 0 18px rgba(255, 60, 242, .5);
 }
 
-/* ===== HUD: counter + progress + notes ===== */
-.hud { position: absolute; right: 40px; bottom: 28px; z-index: 10; font-family: var(--font-mono); font-size: 18px; letter-spacing: .2em; color: var(--muted); }
-.hud b { color: var(--cyan); font-weight: 700; }
-.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; z-index: 10; background: linear-gradient(90deg, var(--cyan), var(--magenta)); box-shadow: 0 0 12px var(--magenta); transform-origin: left; transform: scaleX(0); transition: transform .4s ease; }
-.notes-overlay {
-  position: fixed; left: 0; right: 0; bottom: 0; max-height: 40vh; overflow: auto; z-index: 100; display: none;
-  background: rgba(7, 1, 15, .92); border-top: 2px solid var(--magenta);
-  font: 18px/1.5 var(--font-body); color: var(--text); padding: 18px 28px;
+/* ===== Nav: prev / counter / next, bottom right ===== */
+.nav {
+  position: absolute; right: 32px; bottom: 24px; z-index: 10;
+  display: flex; align-items: center; gap: 14px;
+  font-family: var(--font-mono); font-size: 18px; letter-spacing: .15em; color: var(--muted);
 }
-.notes-overlay.show { display: block; }
+.nav b { color: var(--cyan); font-weight: 700; }
+.nav button {
+  width: 34px; height: 34px; border-radius: 6px; cursor: pointer;
+  font: 700 18px/1 var(--font-mono); color: var(--muted);
+  background: transparent; border: 1px solid rgba(185, 168, 230, .35);
+  transition: color .2s, border-color .2s;
+}
+.nav button:hover:not(:disabled) { color: var(--cyan); border-color: var(--cyan); }
+.nav button:disabled { opacity: .3; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { .grid, .kicker .cursor { animation: none; } }
 </style>
@@ -185,7 +189,6 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
         <div class="meta">{{SPEAKER_META}}</div>
       </div>
       <div class="badge neon" aria-hidden="true">{{BADGE}}</div>
-      <aside class="notes">Speaker notes for the title slide.</aside>
     </section>
 
     <!-- ============ SLIDE: content ============ -->
@@ -203,7 +206,6 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
           <p>Placeholder panel text. Use panels for callouts, definitions or one key takeaway.</p>
         </div>
       </div>
-      <aside class="notes">Speaker notes for the content slide.</aside>
     </section>
 
     <!-- ============ SLIDE PATTERN: live demo (copy, uncomment, wire up in the demo script below) ============
@@ -214,15 +216,16 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
         <button class="btn" data-action="run">Run</button>
         <div class="demo-console" data-output></div>
       </div>
-      <aside class="notes">What to say while the demo runs.</aside>
     </section>
     ===================================================================================================== -->
 
-    <div class="hud"><b id="cur">01</b> / <span id="total">01</span></div>
-    <div class="progress" id="progress"></div>
+    <nav class="nav" aria-label="Slide navigation">
+      <button id="prev" aria-label="Previous slide">&lsaquo;</button>
+      <span><b id="cur">01</b> / <span id="total">01</span></span>
+      <button id="next" aria-label="Next slide">&rsaquo;</button>
+    </nav>
   </main>
 </div>
-<div class="notes-overlay" id="notes"></div>
 
 <!-- Shared palm silhouette (original, generic) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -242,14 +245,14 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 </svg>
 
 <script>
-// ===== Deck engine: navigation, scaling, counter, notes =====
+// ===== Deck engine: scaling, counter, navigation (← → keys + bottom-right buttons only) =====
 (() => {
   const stage = document.getElementById('stage');
   const slides = [...stage.querySelectorAll('.slide')];
   const cur = document.getElementById('cur');
   const total = document.getElementById('total');
-  const progress = document.getElementById('progress');
-  const notes = document.getElementById('notes');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
   const pad = n => String(n).padStart(2, '0');
   let i = 0;
 
@@ -263,23 +266,19 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
     stage.dataset.scene = slides[i].dataset.scene || 'full';
     cur.textContent = pad(i + 1);
     total.textContent = pad(slides.length);
-    progress.style.transform = `scaleX(${(i + 1) / slides.length})`;
-    const note = slides[i].querySelector('.notes');
-    notes.innerHTML = note ? note.innerHTML : '<em>No notes</em>';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
     if (location.hash !== `#${i + 1}`) history.replaceState(null, '', `#${i + 1}`);
     slides[i].dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
   }
 
   addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea, select, button, [contenteditable]')) return;
-    const k = e.key;
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); go(i + 1); }
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); go(i - 1); }
-    else if (k === 'Home') go(0);
-    else if (k === 'End') go(slides.length - 1);
-    else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    else if (k === 'n' || k === 'N') notes.classList.toggle('show');
+    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
   });
+  prev.addEventListener('click', () => go(i - 1));
+  next.addEventListener('click', () => go(i + 1));
 
   addEventListener('resize', fit);
   addEventListener('hashchange', () => go((parseInt(location.hash.slice(1), 10) || 1) - 1));

@@ -7,6 +7,6 @@ Tech SHOT: Agent Optimizer in Microsoft Foundry - live HTML presentation + demo
 Start-Process .\deck\index.html
 ```
 
-`→`/`Space` next, `←` back, `F` fullscreen, `N` speaker notes.
+`←` back, `→` forward, or use the ‹ › buttons bottom right.
 
 The deck is generated from the reusable skill in `.github/skills/html-synthwave-deck`.

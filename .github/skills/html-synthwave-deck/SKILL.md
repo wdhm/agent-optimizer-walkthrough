@@ -20,8 +20,7 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
    | `{{BADGE}}` | 2–3 letter monogram bottom-right |
    | `{{SECTION_KICKER}}`, `{{SLIDE_HEADING}}` | Content slide label + heading |
 3. Duplicate `<section class="slide slide--content">` for each content slide. Keep ≤ 4 bullets per slide; put one takeaway in the `.panel`.
-4. Put speaker notes in `<aside class="notes">` inside each slide.
-5. Verify `Select-String -Path <talk>\index.html -Pattern '\{\{'` returns nothing, then open the file.
+4. Verify `Select-String -Path <talk>\index.html -Pattern '\{\{'` returns nothing, then open the file.
 
 ## Slide types
 
@@ -29,9 +28,14 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
 - `slide--content` + `data-scene="dim"`: grid dimmed for readability.
 - `slide--demo` (commented-out pattern in the template): a `.panel` with a `.btn[data-action]` and a `.demo-console[data-output]`. Uncomment, give it a unique `data-demo="..."`, and wire the click handler in the `// ===== Demo wiring` block at the end of the script (typically `fetch` to a local backend). Each slide fires a `slide:enter` event when shown, useful for auto-loading demo state.
 
-## Controls
+## Navigation (fixed rules, keep them)
 
-`→ ↓ Space PgDn` next · `← ↑ PgUp` back · `Home/End` · `F` fullscreen · `N` speaker notes · URL `#3` jumps to slide 3. Keys are ignored while typing in inputs/buttons on demo slides.
+- **Only** `←` (back) and `→` (forward). No other hotkeys: no Space/PgUp/PgDn/Home/End, no fullscreen key, no notes key, no click-to-advance.
+- A minimal nav in the bottom-right corner: `‹  01 / 05  ›` with prev/next buttons and a current/total counter. Prev is disabled on the first slide and next on the last.
+- No fullscreen and no speaker-notes overlay in v1. Use the browser's own F11 if needed.
+- Arrow keys are ignored while focus is in an input/textarea on demo slides.
+- The URL hash (`#3`) tracks the current slide, so reloading keeps your place.
+- Every new deck must keep this navigation as is. Don't add new shortcuts unless the user asks for them.
 
 ## Re-skinning
 
@@ -39,4 +43,4 @@ All colors and fonts are CSS variables in `:root` at the top of the template. Th
 
 ## Present
 
-Open `index.html` directly in Edge/Chrome (double-click, or `Start-Process <talk>\index.html`), press `F`. If a demo slide calls a local backend, serve the deck from that backend or allow CORS from `null`/`file://`.
+Open `index.html` directly in Edge/Chrome (double-click, or `Start-Process <talk>\index.html`). If a demo slide calls a local backend, serve the deck from that backend or allow CORS from `null`/`file://`.
