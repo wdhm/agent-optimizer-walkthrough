@@ -388,19 +388,31 @@ pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5
     <!-- ============ 08 Takeaways ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">Takeaways</div>
-      <h2 class="neon">Wrap-up</h2>
+      <h2 class="neon">What to take home</h2>
       <div class="cols">
         <ul class="neon-list">
-          <li>Placeholder takeaway one</li>
-          <li>Placeholder takeaway two</li>
-          <li>Placeholder takeaway three</li>
+          <li>Memory recalls incidents. The optimizer makes the agent better.</li>
+          <li>Your past incidents are your eval dataset.</li>
+          <li>Score it, don't guess: same tasks, same evaluators.</li>
+          <li>Candidates are drafts: you review, apply and deploy.</li>
         </ul>
         <div class="panel">
-          <h3>Discussion</h3>
-          <p>Questions and open floor.</p>
+          <h3>Start here</h3>
+          <p><b>Prompt agent:</b> the Optimize tab in the Foundry portal.<br><br><b>Hosted agent:</b> <code>load_config()</code>, a dataset, then <code>azd ai agent optimize</code>.</p>
         </div>
       </div>
       <aside class="notes">
+        <p><i>~2 min, then open the floor.</i></p>
+        <ul>
+          <li>"Four things to take home."</li>
+          <li><b>Memory vs optimizer:</b> "Memory recalls the incidents you've already solved. The optimizer makes the agent itself better at troubleshooting. You want both."</li>
+          <li><b>Dataset:</b> "If you run an SRE agent, or any agent, you already own the best eval dataset there is: past cases where you know the right answer."</li>
+          <li><b>Score, don't guess:</b> "Stop tuning prompts on gut feeling. Same tasks, same evaluators, a number you can compare."</li>
+          <li><b>Drafts:</b> "And you stay in control. Candidates are draft versions; nothing reaches production until you apply and deploy it."</li>
+          <li><b>Start here:</b> "Prompt agent? Open the Optimize tab in the portal. Hosted agent? load_config, a dataset, one azd command."</li>
+          <li>"With that, let's open the floor."</li>
+        </ul>
+        <p><b>Point at:</b> the four lines, then the Start here panel.</p>
         <p><b>Possible questions</b></p>
         <ul>
           <li><i>"Can it learn from the incidents we already have, like our vector DB does?"</i> Yes, via <b>skill optimization (preview)</b>: it learns reusable skills from recorded conversations in Application Insights. For hosted agents, baseline/candidate evaluation isn't supported there; you adopt the published skill versions.</li>
