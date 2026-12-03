@@ -170,6 +170,35 @@ pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5
 .live-meta { font-family: var(--font-mono); font-size: 16px; color: var(--muted); margin-bottom: 12px; }
 .live pre.codeblock { font-size: 16px; white-space: pre; }
 .live-foot { font-size: 17px; color: var(--muted); margin-top: 10px; }
+/* ----- Diff slide: static summary / live diff ----- */
+.diff-toggle { position: absolute; top: 86px; right: 120px; display: flex; }
+.diff-toggle button, .diff-tabs button, .diff-bar select {
+  font-family: var(--font-mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); background: rgba(18, 4, 40, .8); border: 1px solid rgba(62, 232, 255, .4); padding: 8px 16px; cursor: pointer;
+}
+.diff-toggle button:first-child { border-radius: 8px 0 0 8px; }
+.diff-toggle button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+.diff-toggle button[aria-pressed="true"], .diff-tabs button[aria-pressed="true"] { color: #120428; background: var(--cyan); border-color: var(--cyan); }
+.diff-cols { grid-template-columns: 1fr 1.25fr; }
+.panel--win { border-color: var(--sun-mid); box-shadow: 0 0 24px rgba(255, 210, 63, .25); }
+.panel--win h3 { color: var(--sun-mid); }
+.diff-label { font-family: var(--font-mono); font-size: 15px !important; letter-spacing: .2em; text-transform: uppercase; margin-top: 8px; }
+.diff-quote { font-size: 24px !important; color: var(--text) !important; margin-bottom: 18px; padding-left: 16px; border-left: 3px solid var(--magenta); }
+ul.diff-list { list-style: none; display: grid; gap: 12px; font-size: 23px; line-height: 1.3; }
+ul.diff-list li { padding-left: 32px; position: relative; }
+ul.diff-list li::before { content: "+"; position: absolute; left: 0; font-family: var(--font-mono); font-weight: 700; color: #5dff9e; text-shadow: 0 0 10px #5dff9e; }
+.diff-foot { font-family: var(--font-mono); font-size: 17px; color: var(--muted); margin-top: 22px; }
+.diff-live { padding: 24px 32px; }
+.diff-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.diff-bar select { border-radius: 8px; color: var(--cyan); }
+.diff-tabs { display: flex; gap: 6px; }
+.diff-tabs button { border-radius: 8px; text-transform: none; letter-spacing: .04em; white-space: nowrap; }
+.diff-tabs button:disabled { opacity: .4; cursor: default; }
+.diff-meta { margin-left: auto; font-family: var(--font-mono); font-size: 15px; color: var(--muted); white-space: nowrap; }
+.diff-pre { font-family: var(--font-mono); font-size: 15px; line-height: 1.45; height: 400px; overflow: auto; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
+.diff-pre .add { color: #5dff9e; background: rgba(93, 255, 158, .07); display: block; }
+.diff-pre .del { color: #ff6b8b; background: rgba(255, 107, 139, .08); display: block; text-decoration: line-through; text-decoration-color: rgba(255, 107, 139, .4); }
+.diff-pre .ctx { display: block; }
 /* ----- Demo slide (pattern for live demos, see SKILL.md) ----- */
 .slide--demo h2 { font-size: 56px; margin: 12px 0 28px; }
 .demo-console { font-family: var(--font-mono); font-size: 20px; line-height: 1.5; height: 520px; overflow: auto; white-space: pre-wrap; margin-top: 20px; }
@@ -401,11 +430,64 @@ azd deploy</pre>
         </ul>
         <p><b>Fallback:</b> if the network or the service is slow, show the finished job in the portal and walk through the results.</p>
         <p><b>Point at:</b> the four cards as you go, the commands panel, then switch to the terminal or portal.</p>
+        <p><b>Bridge:</b> "So what did the winner actually change?"</p>
+      </aside>
+    </section>
+
+    <!-- ============ 07 What changed: baseline vs winner (static summary + live diff) ============ -->
+    <section class="slide slide--content" data-scene="dim" data-demo="diff">
+      <div class="kicker">What changed</div>
+      <div class="diff-toggle" role="group" aria-label="View">
+        <button type="button" data-view-btn="static" aria-pressed="true">Summary</button>
+        <button type="button" data-view-btn="live" aria-pressed="false">Live diff</button>
+      </div>
+      <h2 class="neon">Baseline vs winner</h2>
+      <div data-view="static">
+        <div class="cols diff-cols">
+          <div class="panel">
+            <h3>Before &middot; baseline &middot; 0.748</h3>
+            <p class="diff-label">Instructions</p>
+            <p class="diff-quote">&ldquo;You are an SRE assistant. Help investigate production incidents and suggest a fix.&rdquo;</p>
+            <p class="diff-label">Skill: incident-triage</p>
+            <p class="diff-quote">&ldquo;Look at the logs and find the problem.&rdquo;</p>
+          </div>
+          <div class="panel panel--win">
+            <h3>After &middot; candidate_2 &#9733; &middot; 0.877</h3>
+            <ul class="diff-list">
+              <li>Vague report (&ldquo;checkout broken??&rdquo;) &rarr; investigate</li>
+              <li>Read-only first: releases &rarr; logs &rarr; past incidents</li>
+              <li>Cite evidence, separate facts from hypotheses</li>
+              <li>Never claim a rollback without a tool that did it</li>
+              <li>Fixed answer: verdict, evidence, root cause, action, verify</li>
+              <li>Skill: tool sequence + known failure patterns</li>
+            </ul>
+          </div>
+        </div>
+        <p class="diff-foot">Instructions 84 &rarr; ~3,900 chars &middot; skill 1 line &rarr; ~4,700 chars &middot; tools and model unchanged</p>
+      </div>
+      <div class="panel diff-live" data-view="live" hidden>
+        <div class="diff-bar">
+          <select data-diff-cand aria-label="Candidate"></select>
+          <div class="diff-tabs" data-diff-tabs></div>
+          <span class="diff-meta" data-diff-meta>Connecting to localhost:5179&hellip;</span>
+        </div>
+        <pre class="diff-pre" data-diff-out></pre>
+      </div>
+      <aside class="notes">
+        <p><i>~2 min. Summary works offline. &ldquo;Live diff&rdquo; loads baseline vs any candidate from the backend (<code>/api/diff</code>); scroll the diff with the mouse wheel.</i></p>
+        <ul>
+          <li>"So what did the winner change? On the left, our original agent: one sentence of instructions and a one-line skill."</li>
+          <li>"On the right, what the optimizer wrote. It learned from the failures in our eval: treat a vague report as 'investigate now', go read-only first, cite evidence, and never pretend a rollback happened."</li>
+          <li>"It also rewrote the triage skill with a concrete tool sequence and patterns it saw in our incidents, like an expired TLS certificate or a None regression after a deploy."</li>
+          <li><i>(Click Live diff.)</i> "Here's the real diff, straight from the optimization job. Green is added." <i>(Switch tab to skills. Optionally pick candidate_3 to show a tools change.)</i></li>
+          <li>"Note the size: from 84 characters to almost 4,000. Keep that in mind on the next slide."</li>
+        </ul>
+        <p><b>Fallback:</b> if the backend is offline, stay on Summary.</p>
         <p><b>Bridge:</b> "So how do we read those results, and what did it cost?"</p>
       </aside>
     </section>
 
-    <!-- ============ 07 Results & cost ============ -->
+    <!-- ============ 08 Results & cost ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">Results</div>
       <h2 class="neon">Reading the results</h2>
@@ -443,7 +525,7 @@ candidate_4   0.835   $0.00481  instructions, tools</pre>
         <p><b>Bridge:</b> "Let's wrap up."</p>
       </aside>
     </section>
-    <!-- ============ 08 Takeaways ============ -->
+    <!-- ============ 09 Takeaways ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">Takeaways</div>
       <h2 class="neon">What to take home</h2>
@@ -626,6 +708,61 @@ candidate_4   0.835   $0.00481  instructions, tools</pre>
     tick = setInterval(() => job && renderMeta(), 1000);
   });
   if (slide.classList.contains('active')) slide.dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
+})();
+
+// Diff slide: Summary (static) vs Live diff (demo/status-api /api/diff), loaded on first use.
+(() => {
+  const API = 'http://localhost:5179/api';
+  const slide = document.querySelector('[data-demo="diff"]');
+  if (!slide) return;
+  const $ = s => slide.querySelector(s);
+  const sel = $('[data-diff-cand]'), tabs = $('[data-diff-tabs]'), meta = $('[data-diff-meta]'), out = $('[data-diff-out]');
+  let data, tab;
+
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const showTab = key => {
+    tab = key;
+    const sec = data.sections.find(s => s.key === key);
+    tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+    out.innerHTML = sec.lines.map(l =>
+      `<span class="${l.op === '+' ? 'add' : l.op === '-' ? 'del' : 'ctx'}">${l.op === ' ' ? ' ' : l.op} ${esc(l.text) || ' '}</span>`).join('');
+    out.scrollTop = 0;
+  };
+  const loadDiff = async name => {
+    meta.textContent = 'Loading…';
+    try {
+      const res = await fetch(`${API}/diff${name ? `?candidate=${encodeURIComponent(name)}` : ''}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+      const c = data.candidate;
+      meta.textContent = `${data.baseline.score?.toFixed(3)} → ${c.score?.toFixed(3)}`;
+      tabs.innerHTML = data.sections.map(s =>
+        `<button type="button" data-key="${s.key}" ${s.added + s.removed ? '' : 'disabled'}>${s.key} +${s.added} −${s.removed}</button>`).join('');
+      const first = data.sections.find(s => s.added + s.removed) ?? data.sections[0];
+      showTab(data.sections.some(s => s.key === tab && s.added + s.removed) ? tab : first.key);
+      if (!name) sel.value = c.name;
+    } catch {
+      meta.textContent = 'Backend offline: double-click Start-Demo.cmd';
+      out.textContent = '';
+    }
+  };
+  const loadCandidates = async () => {
+    try {
+      const job = await (await fetch(`${API}/optimizer`, { cache: 'no-store' })).json();
+      sel.innerHTML = job.candidates.filter(c => c.name !== 'baseline' && c.score != null)
+        .map(c => `<option value="${c.name}">${c.name}${c.name === job.best ? ' ★' : ''}</option>`).join('');
+    } catch { /* loadDiff reports offline */ }
+  };
+  const setView = v => {
+    slide.querySelectorAll('[data-view]').forEach(el => el.hidden = el.dataset.view !== v);
+    slide.querySelectorAll('[data-view-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === v)));
+    if (v === 'live' && !data) loadCandidates().then(() => loadDiff());
+  };
+
+  slide.querySelectorAll('[data-view-btn]').forEach(b => b.addEventListener('click', () => setView(b.dataset.viewBtn)));
+  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) showTab(b.dataset.key); });
+  sel.addEventListener('change', () => loadDiff(sel.value));
+  document.addEventListener('slide:enter', e => { if (e.target !== slide) setView('static'); });
 })();
 // document.querySelector('[data-demo="my-demo"] [data-action="run"]')?.addEventListener('click', async () => {
 //   const out = document.querySelector('[data-demo="my-demo"] [data-output]');

@@ -26,6 +26,7 @@ Template: `assets/template.html` (single file: inline CSS + JS, only external de
 - `slide--content` + `data-scene="dim"`: grid dimmed for readability.
 - `slide--demo` (commented-out pattern in the template): a `.panel` with a `.btn[data-action]` and a `.demo-console[data-output]`. Uncomment, give it a unique `data-demo="..."`, and wire the click handler in the `// ===== Demo wiring` block at the end of the script (typically `fetch` to a local backend). Each slide fires a `slide:enter` event when shown, useful for auto-loading demo state.
 - Live status panel (polling): for long-running jobs, listen for `slide:enter` on `document`, start `setInterval(fetch, 10000)` when `e.target` is the demo slide and clear it on any other slide. Show a status chip and an `offline` fallback with the start command if the fetch fails. Example: slide 6 of `deck/index.html` + `demo/status-api`.
+- Static + live toggle: when live data is optional, make the static view the default (works offline) and add a small `Summary / Live` toggle top-right that fetches on first click and resets to static when another slide is entered. Example: the "What changed" slide (`data-demo="diff"`).
 
 ## Diagram components (use inside `slide--content`)
 
