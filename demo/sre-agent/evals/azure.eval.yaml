@@ -23,10 +23,6 @@ evals:
       - evaluator: sre-rubric
         initializationParameters:
           model: gpt-5.4
-        dataMapping:
-          query: "{{item.query}}"
-          response: "{{sample.output_items}}"
-          tool_definitions: "{{sample.tool_definitions}}"
       - evaluator: builtin.task_adherence
         initializationParameters:
           model: gpt-5.4
