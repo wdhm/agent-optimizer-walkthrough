@@ -367,15 +367,15 @@ pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5
       <div class="cols wide">
         <div class="panel">
           <h3>The commands</h3>
-          <pre class="codeblock">azd ai eval run start --eval sre-check --name baseline --wait
-azd ai agent optimize --eval sre-check --max-candidates 2
+          <pre class="codeblock">azd ai eval run start --eval sre-quality --name baseline --wait
+azd ai agent optimize --eval sre-quality --max-candidates 4
 azd ai agent optimize status &lt;job-id&gt;
 azd ai agent optimize apply --candidate &lt;id&gt;
 azd deploy</pre>
         </div>
         <div class="panel warn">
           <h3>Cooking show</h3>
-          <p>A run takes 15&ndash;20 min, so this one was started before the talk.</p>
+          <p>Our run (4 candidates, 14 incidents) took ~45 min, so it was started before the talk.</p>
         </div>
       </div>
       <aside class="notes">
@@ -384,7 +384,7 @@ azd deploy</pre>
           <li>"Let's see it on the SRE agent. Same four steps as before, now for real."</li>
           <li><b>01 Baseline:</b> "First we score today's agent on our past incidents." <i>(Show the baseline run output: pass rate and per-evaluator summary.)</i> "This is the number to beat."</li>
           <li><b>02 Optimize:</b> "Then one command starts the optimizer. It reuses the same evaluation, so the same incidents and the same evaluators." <i>(Show the command and the output: job ID, portal link, and the note that candidates are drafts.)</i></li>
-          <li>"A run with two candidates takes 15 to 20 minutes. So, cooking show: here's one I started before the talk."</li>
+          <li>"Our run with four candidates over 14 incidents took about 45 minutes. So, cooking show: here's one I started before the talk."</li>
           <li><b>03 Compare:</b> <i>(Run optimize status, or open the job in the portal.)</i> "Here are the candidates against the baseline. The star is the best one. Let's look at what it changed in the triage instructions."</li>
           <li><b>04 Apply:</b> "If we like it, apply writes the candidate config locally so we can review the diff. Nothing is live until we run azd deploy."</li>
           <li>"And to be sure, rerun the same evaluation after deploy and compare with the baseline."</li>
@@ -401,12 +401,13 @@ azd deploy</pre>
       <h2 class="neon">Reading the results</h2>
       <div class="cols">
         <div class="panel">
-          <h3>Example output (illustrative)</h3>
-          <pre class="codeblock">Candidate        Score  Strategy
-baseline          0.71
-candidate_1       0.74  system_prompt
-candidate_2       0.82  system_prompt, tools  &#9733;
-candidate_3       0.78  tools, skill_rollback-analysis</pre>
+          <h3>Our SRE agent run</h3>
+          <pre class="codeblock">Candidate     Score  Cost/task  Strategy
+baseline      0.748   $0.00351  -
+candidate_1   0.846   $0.00489  instructions
+candidate_2   0.877   $0.00499  instructions, skills &#9733;
+candidate_3   0.833   $0.00448  instructions, tools
+candidate_4   0.835   $0.00481  instructions, tools</pre>
         </div>
         <div class="panel">
           <h3>What a gain means</h3>
@@ -415,16 +416,17 @@ candidate_3       0.78  tools, skill_rollback-analysis</pre>
       </div>
       <div class="panel warn wide">
         <h3>Watch the tokens</h3>
-        <p>Optimized instructions are often longer, so responses can cost more. Check the measured token usage after the run.</p>
+        <p>Winner: +0.129 score, but ~42% more cost per task ($0.00351 &rarr; $0.00499). Instructions grew from 84 to ~3,900 characters.</p>
       </div>
       <aside class="notes">
-        <p><i>~3 min. The numbers are illustrative; if the demo job finished, point at its real table instead.</i></p>
+        <p><i>~3 min. Real numbers from the demo job opt_45228c35&hellip; (gpt-5.4-mini agent, gpt-5.4 judge, 14 incidents). Verified after deploy: rubric pass rate 28.6% &rarr; 50.0%, task adherence unchanged at 85.7%.</i></p>
         <ul>
           <li>"For a hosted agent, the CLI ends with a table like this. The portal's Optimize tab shows the same comparison."</li>
           <li><b>Score:</b> "A composite score from 0 to 1. Every evaluator's score is rescaled to 0&ndash;1 and averaged over all tasks. Here, all our incidents."</li>
-          <li><b>Strategy:</b> "What the candidate changed. Candidate 2 rewrote the triage instructions and sharpened the tool descriptions. The star marks the highest score: the recommended one."</li>
-          <li><b>What a gain means:</b> "Baseline 0.71, best 0.82: plus 0.11. Under 0.03 is noise. 0.03 to 0.10 is worth deploying. 0.10 to 0.20 is significant. Above 0.20 usually means the baseline was weak."</li>
-          <li><b>Tokens:</b> "One trade-off. Optimized instructions are often longer and more detailed, so each response can use more tokens. Ask: is the cost increase proportional to the gain?"</li>
+          <li><b>Strategy:</b> "What the candidate changed. Candidate 2 rewrote the triage instructions and improved the incident-triage skill. The star marks the highest score: the recommended one."</li>
+          <li><b>What a gain means:</b> "Baseline 0.748, best 0.877: plus 0.13. Under 0.03 is noise. 0.03 to 0.10 is worth deploying. 0.10 to 0.20 is significant. Above 0.20 usually means the baseline was weak."</li>
+          <li><b>Verify:</b> "After deploying it, I reran the same evaluation: our strict rubric went from 28.6% to 50% of incidents passing."</li>
+          <li><b>Tokens:</b> "The trade-off: the one-line instruction became a 65-line procedure, and cost per task went up about 42%. Ask: is the cost increase proportional to the gain? For incident triage, a correct root cause is worth far more than a fraction of a cent."</li>
           <li>"After a run you get measured token usage. Prompt agents also get a cost estimate in the portal before the run. And remember: tool calls during evaluation can cost money too."</li>
         </ul>
         <p><b>Point at:</b> the star row, the gain thresholds, then the yellow tokens panel.</p>

@@ -1,10 +1,82 @@
 [
-  {"type": "function", "function": {"name": "search_incident_memory", "description": "Search past incidents.",
-    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Search text"}}, "required": ["query"]}}},
-  {"type": "function", "function": {"name": "get_recent_releases", "description": "Get releases.",
-    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service name"}}, "required": ["service"]}}},
-  {"type": "function", "function": {"name": "search_logs", "description": "Search logs.",
-    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service name"}, "query": {"type": "string", "description": "Search text"}}, "required": ["service"]}}},
-  {"type": "function", "function": {"name": "search_code", "description": "Search code.",
-    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Search text"}}, "required": ["query"]}}}
+  {
+    "function": {
+      "description": "Search past incidents.",
+      "name": "search_incident_memory",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Get releases.",
+      "name": "get_recent_releases",
+      "parameters": {
+        "properties": {
+          "service": {
+            "description": "Service name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Search logs.",
+      "name": "search_logs",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          },
+          "service": {
+            "description": "Service name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Search code.",
+      "name": "search_code",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  }
 ]
