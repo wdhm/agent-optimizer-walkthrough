@@ -55,6 +55,22 @@ evals:
     target:
       type: agent
       name: sre-agent
+  - name: sre-criteria
+    description: Per-case expert criteria on the optimization set (task_level_rubric). Reporting only.
+    dataset: sre-incidents
+    evaluationLevel: turn
+    evaluators:
+      - evaluator: builtin.task_level_rubric
+        initializationParameters:
+          model: gpt-5.4
+        dataMapping:
+          query: "{{item.query}}"
+          response: "{{sample.output_items}}"
+          rubric_dimensions: "{{item.rubric_dimensions}}"
+          tool_definitions: "{{sample.tool_definitions}}"
+    target:
+      type: agent
+      name: sre-agent
 evaluators:
   - name: sre-rubric
     source: ./evaluators/sre-rubric.json

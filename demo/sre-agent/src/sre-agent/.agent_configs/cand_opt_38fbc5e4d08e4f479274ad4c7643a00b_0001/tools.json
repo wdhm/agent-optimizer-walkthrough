@@ -1,0 +1,82 @@
+[
+  {
+    "function": {
+      "description": "Find similar past incidents with their root cause and resolution.",
+      "name": "search_incident_memory",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Symptom or error to look for, e.g. 'checkout 500 errors'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "List recent deployments for a service (version, deploy time, commit, summary).",
+      "name": "get_recent_releases",
+      "parameters": {
+        "properties": {
+          "service": {
+            "description": "Service name, e.g. 'checkout-api'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Search recent production log lines for a service.",
+      "name": "search_logs",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Keywords to filter lines; leave empty to get all recent lines",
+            "type": "string"
+          },
+          "service": {
+            "description": "Service name, e.g. 'payments-worker'",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Search source code and config files across all services.",
+      "name": "search_code",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "File name, function name or keyword",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  }
+]

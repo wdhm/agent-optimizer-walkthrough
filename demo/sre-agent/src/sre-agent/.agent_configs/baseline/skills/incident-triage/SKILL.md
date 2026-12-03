@@ -2,7 +2,6 @@
 name: incident-triage
 description: Triage a production incident for a Contoso Shop service. Use when someone reports errors, timeouts, delays or failed jobs in production.
 ---
-
 # Incident triage
 
 Based on the platform team's on-call runbook.
