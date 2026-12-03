@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Optimizer - Tech SHOT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@400;700&family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Theme tokens (edit these to re-skin) ===== */
+:root {
+  --bg-top: #120428;
+  --bg-mid: #2a0b5e;
+  --bg-horizon: #5b1fb8;
+  --cyan: #3ee8ff;
+  --blue: #4f8bff;
+  --magenta: #ff3cf2;
+  --sun-top: #e8ff6a;
+  --sun-mid: #ffd23f;
+  --sun-bot: #ff8a3d;
+  --grid: #ff3cf2;
+  --text: #ece6ff;
+  --muted: #b9a8e6;
+  --font-display: "Orbitron", "Arial Black", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  --font-body: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #07010f; overflow: hidden; }
+body { font-family: var(--font-body); color: var(--text); }
+
+/* ===== Fixed 1600x900 stage, scaled to fit the window ===== */
+.viewport { position: fixed; inset: 0; overflow: hidden; }
+/* Fills the window: logical size is at least 1600x900, grown to the window's aspect ratio (set by fit()), then scaled. No letterbox bars. */
+.stage {
+  position: absolute; left: 0; top: 0; width: 1600px; height: 900px;
+  transform-origin: 0 0; overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-horizon) 68%, #1a0636 68.2%, #0c0220 100%);
+}
+
+/* ===== Shared scenery: perspective grid floor ===== */
+.floor {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 68%;
+  perspective: 260px; perspective-origin: 50% 0%;
+  overflow: hidden; transition: opacity .6s ease;
+}
+.floor::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 2;
+  background: var(--grid); box-shadow: 0 0 18px 4px var(--grid);
+}
+.grid {
+  position: absolute; left: -100%; right: -100%; top: 0; height: 220%;
+  transform-origin: 50% 0%; transform: rotateX(62deg);
+  background-image:
+    linear-gradient(to right, var(--grid) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--grid) 2px, transparent 2px);
+  background-size: 80px 80px; opacity: .75;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
+}
+.stage[data-scene="dim"] .floor { opacity: .35; }
+
+/* ===== Slides ===== */
+.slide {
+  position: absolute; inset: 0; padding: 90px 120px;
+  opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility .45s;
+}
+.slide.active { opacity: 1; visibility: visible; }
+
+.kicker {
+  font-family: var(--font-mono); font-weight: 700; font-size: 22px;
+  letter-spacing: .38em; text-transform: uppercase; color: var(--muted);
+}
+.kicker::before { content: "// "; color: var(--cyan); }
+.kicker .cursor {
+  display: inline-block; width: 12px; height: 26px; margin-left: 6px; vertical-align: -5px;
+  background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.neon {
+  font-family: var(--font-display); font-weight: 900;
+  text-transform: uppercase; line-height: .95; letter-spacing: .02em;
+  background: linear-gradient(180deg, var(--cyan) 0%, var(--blue) 50%, var(--magenta) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 14px rgba(62, 232, 255, .45)) drop-shadow(0 0 30px rgba(255, 60, 242, .35));
+}
+
+/* ----- Title slide ----- */
+.slide--title { text-align: center; }
+.slide--title .kicker { margin-top: 30px; }
+.slide--title h1 { font-size: 128px; margin-top: 22px; position: relative; z-index: 3; }
+.sun {
+  position: absolute; left: 50%; top: 68%; width: 520px; height: 260px;
+  transform: translate(-50%, -100%); overflow: hidden; z-index: 1;
+}
+.sun::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 520px; height: 520px; border-radius: 50%;
+  background: linear-gradient(180deg, var(--sun-top) 0%, var(--sun-mid) 28%, var(--sun-bot) 50%);
+  -webkit-mask-image: linear-gradient(180deg,
+    #000 0 22%, transparent 22% 24%, #000 24% 30%, transparent 30% 33%,
+    #000 33% 38%, transparent 38% 42%, #000 42% 46%, transparent 46% 50%);
+          mask-image: linear-gradient(180deg,
+    #000 0 22%, transparent 22% 24%, #000 24% 30%, transparent 30% 33%,
+    #000 33% 38%, transparent 38% 42%, #000 42% 46%, transparent 46% 50%);
+}
+.sun-glow {
+  position: absolute; left: 50%; top: 68%; width: 640px; height: 320px; z-index: 0;
+  transform: translate(-50%, -100%); border-radius: 320px 320px 0 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 140, 60, .35), transparent 70%);
+}
+.palm {
+  position: absolute; top: 18%; width: 260px; height: 546px; z-index: 2; color: #7a2ee0;
+  filter: drop-shadow(0 0 10px rgba(255, 60, 242, .55));
+}
+.palm--left { left: -60px; transform: scaleX(-1); }
+.palm--right { right: 10px; }
+
+/* ----- Content slide ----- */
+.slide--content h2 { font-size: 72px; margin: 18px 0 48px; }
+.panel {
+  background: rgba(18, 4, 40, .72);
+  border: 2px solid rgba(62, 232, 255, .5); border-radius: 14px;
+  box-shadow: 0 0 24px rgba(62, 232, 255, .25), inset 0 0 40px rgba(255, 60, 242, .08);
+  padding: 40px 48px;
+}
+.cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 44px; align-items: start; }
+ul.neon-list { list-style: none; display: grid; gap: 22px; font-size: 32px; line-height: 1.3; }
+ul.neon-list li { padding-left: 46px; position: relative; }
+ul.neon-list li::before { content: "▸"; position: absolute; left: 0; color: var(--magenta); text-shadow: 0 0 10px var(--magenta); }
+.panel h3 { font-family: var(--font-mono); font-size: 20px; letter-spacing: .3em; text-transform: uppercase; color: var(--cyan); margin-bottom: 18px; }
+.panel p { font-size: 26px; line-height: 1.45; color: var(--muted); }
+code { font-family: var(--font-mono); color: var(--sun-mid); }
+
+/* ----- Diagram components: .flow (left-to-right pipeline) and .steps (numbered cards) ----- */
+.flow { display: flex; align-items: stretch; gap: 16px; }
+.flow .arrow { align-self: center; font-family: var(--font-mono); font-size: 34px; color: var(--magenta); text-shadow: 0 0 10px var(--magenta); }
+.node, .step {
+  flex: 1; background: rgba(18, 4, 40, .78); border: 2px solid rgba(62, 232, 255, .4); border-radius: 12px;
+  padding: 22px 24px; box-shadow: 0 0 18px rgba(62, 232, 255, .15);
+}
+.node { text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.node--hot { flex: 1.5; border-color: var(--magenta); box-shadow: 0 0 22px rgba(255, 60, 242, .35); }
+.node b, .step h4 { display: block; font-family: var(--font-display); font-size: 21px; letter-spacing: .06em; text-transform: uppercase; color: var(--text); margin-bottom: 10px; }
+.node span, .step p { font-size: 21px; line-height: 1.4; color: var(--muted); }
+.chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.chip { font-family: var(--font-mono); font-size: 16px; padding: 4px 12px; border: 1px solid rgba(62, 232, 255, .5); border-radius: 999px; color: var(--cyan); }
+.loopback { font-family: var(--font-mono); font-size: 18px; letter-spacing: .12em; color: var(--muted); margin-top: 18px; }
+.loopback b { color: var(--magenta); font-weight: 700; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.step .n { font-family: var(--font-display); font-size: 40px; font-weight: 900; color: var(--cyan); text-shadow: 0 0 12px rgba(62, 232, 255, .6); margin-bottom: 8px; }
+.step--win { border-color: var(--sun-mid); box-shadow: 0 0 22px rgba(255, 210, 63, .3); }
+.step--win .n { color: var(--sun-mid); text-shadow: 0 0 12px rgba(255, 210, 63, .6); }
+.slide--content .wide { margin-top: 30px; }
+.steps--2 { grid-template-columns: repeat(2, 1fr); gap: 20px 24px; }
+.step .tag { font-family: var(--font-mono); font-size: 16px; letter-spacing: .04em; text-transform: none; color: var(--cyan); margin-left: 12px; }
+.step .tag--hot { color: var(--magenta); }
+.step p b { color: var(--text); font-weight: 600; }
+pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5; color: var(--cyan); white-space: pre-wrap; word-break: break-word; }
+.panel.warn { border-color: rgba(255, 210, 63, .55); box-shadow: 0 0 24px rgba(255, 210, 63, .2); }
+.panel.warn h3 { color: var(--sun-mid); }
+.live h3 { display: flex; align-items: center; justify-content: space-between; }
+.live-chip { font-size: 15px; letter-spacing: .15em; padding: 3px 12px; border: 1px solid currentColor; border-radius: 999px; color: var(--muted); }
+.live-chip[data-s="in_progress"], .live-chip[data-s="queued"] { color: var(--sun-mid); box-shadow: 0 0 12px rgba(255, 210, 63, .35); }
+.live-chip[data-s="succeeded"] { color: var(--cyan); box-shadow: 0 0 12px rgba(62, 232, 255, .35); }
+.live-chip[data-s="failed"], .live-chip[data-s="offline"] { color: var(--magenta); }
+.live-meta { font-family: var(--font-mono); font-size: 16px; color: var(--muted); margin-bottom: 12px; }
+.live pre.codeblock { font-size: 16px; white-space: pre; }
+.live-foot { font-size: 17px; color: var(--muted); margin-top: 10px; }
+/* ----- Diff slide: static summary / live diff ----- */
+.diff-toggle { position: absolute; top: 86px; right: 120px; display: flex; }
+.diff-toggle button, .diff-tabs button, .diff-bar select {
+  font-family: var(--font-mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); background: rgba(18, 4, 40, .8); border: 1px solid rgba(62, 232, 255, .4); padding: 8px 16px; cursor: pointer;
+}
+.diff-toggle button:first-child { border-radius: 8px 0 0 8px; }
+.diff-toggle button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+.diff-toggle button[aria-pressed="true"], .diff-tabs button[aria-pressed="true"] { color: #120428; background: var(--cyan); border-color: var(--cyan); }
+.diff-cols { grid-template-columns: 1fr 1.25fr; }
+.panel--win { border-color: var(--sun-mid); box-shadow: 0 0 24px rgba(255, 210, 63, .25); }
+.panel--win h3 { color: var(--sun-mid); }
+.diff-label { font-family: var(--font-mono); font-size: 15px !important; letter-spacing: .2em; text-transform: uppercase; margin-top: 8px; }
+.diff-quote { font-size: 24px !important; color: var(--text) !important; margin-bottom: 18px; padding-left: 16px; border-left: 3px solid var(--magenta); }
+ul.diff-list { list-style: none; display: grid; gap: 12px; font-size: 23px; line-height: 1.3; }
+ul.diff-list li { padding-left: 32px; position: relative; }
+ul.diff-list li::before { content: "+"; position: absolute; left: 0; font-family: var(--font-mono); font-weight: 700; color: #5dff9e; text-shadow: 0 0 10px #5dff9e; }
+.diff-foot { font-family: var(--font-mono); font-size: 17px; color: var(--muted); margin-top: 22px; }
+.diff-live { padding: 24px 32px; }
+.diff-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.diff-bar select { border-radius: 8px; color: var(--cyan); }
+.diff-tabs { display: flex; gap: 6px; }
+.diff-tabs button { border-radius: 8px; text-transform: none; letter-spacing: .04em; white-space: nowrap; }
+.diff-tabs button:disabled { opacity: .4; cursor: default; }
+.diff-meta { margin-left: auto; font-family: var(--font-mono); font-size: 15px; color: var(--muted); white-space: nowrap; }
+.diff-pre { font-family: var(--font-mono); font-size: 15px; line-height: 1.45; height: 400px; overflow: auto; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
+.diff-pre .add { color: #5dff9e; background: rgba(93, 255, 158, .07); display: block; }
+.diff-pre .del { color: #ff6b8b; background: rgba(255, 107, 139, .08); display: block; text-decoration: line-through; text-decoration-color: rgba(255, 107, 139, .4); }
+.diff-pre .ctx { display: block; }
+/* ----- Demo slide (pattern for live demos, see SKILL.md) ----- */
+.slide--demo h2 { font-size: 56px; margin: 12px 0 28px; }
+.demo-console { font-family: var(--font-mono); font-size: 20px; line-height: 1.5; height: 520px; overflow: auto; white-space: pre-wrap; margin-top: 20px; }
+.btn {
+  font-family: var(--font-mono); font-weight: 700; font-size: 20px; letter-spacing: .15em; text-transform: uppercase;
+  color: #120428; background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  border: 0; border-radius: 8px; padding: 14px 28px; cursor: pointer; box-shadow: 0 0 18px rgba(255, 60, 242, .5);
+}
+
+/* ===== Nav: prev / counter / next, bottom right ===== */
+.nav {
+  position: absolute; right: 56px; bottom: 40px; z-index: 10;
+  display: flex; align-items: center; gap: 14px;
+  font-family: var(--font-mono); font-size: 18px; letter-spacing: .15em; color: var(--muted);
+}
+.nav b { color: var(--cyan); font-weight: 700; }
+.nav button {
+  width: 34px; height: 34px; border-radius: 6px; cursor: pointer;
+  font: 700 18px/1 var(--font-mono); color: var(--muted);
+  background: transparent; border: 1px solid rgba(185, 168, 230, .35);
+  transition: color .2s, border-color .2s;
+}
+.nav button:hover:not(:disabled) { color: var(--cyan); border-color: var(--cyan); }
+.nav button:disabled { opacity: .3; cursor: default; }
+
+.nav .nav-notes { width: auto; padding: 0 10px; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; margin-right: 6px; }
+.nav .nav-notes[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); }
+
+/* ===== Speaker notes: <aside class="notes"> per slide, shown via the Notes button ===== */
+.slide aside.notes { display: none; }
+.notes-panel {
+  position: fixed; left: 24px; bottom: 24px; z-index: 20; display: none;
+  width: min(760px, 60vw); max-height: 50vh; overflow: auto; padding: 18px 22px;
+  background: rgba(14, 4, 32, .94); border: 1px solid rgba(185, 168, 230, .35); border-radius: 10px;
+  font: 16px/1.5 var(--font-body); color: #e9e2ff;
+  scrollbar-width: thin; scrollbar-color: rgba(185, 168, 230, .45) transparent;
+}
+.notes-panel.open { display: block; }
+.notes-panel h5 { margin: 0 0 8px; font: 700 12px/1 var(--font-mono); letter-spacing: .25em; text-transform: uppercase; color: var(--cyan); }
+.notes-panel p, .notes-panel ul { margin: 0 0 10px; }
+.notes-panel ul { padding-left: 20px; }
+.notes-panel b { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { .kicker .cursor { animation: none; } }
+</style>
+</head>
+<body>
+<div class="viewport">
+  <main class="stage" id="stage">
+    <div class="floor" aria-hidden="true"><div class="grid"></div></div>
+
+    <!-- ============ SLIDE: title ============ -->
+    <section class="slide slide--title" data-scene="full">
+      <div class="kicker">Tech SHOT<span class="cursor"></span></div>
+      <h1 class="neon">Agent<br>Optimizer</h1>
+      <div class="sun-glow" aria-hidden="true"></div>
+      <div class="sun" aria-hidden="true"></div>
+      <svg class="palm palm--left" aria-hidden="true"><use href="#palm"/></svg>
+      <svg class="palm palm--right" aria-hidden="true"><use href="#palm"/></svg>
+    </section>
+
+    <!-- ============ 02 A customer scenario: SRE agent ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">A customer scenario</div>
+      <h2 class="neon">Meet the SRE agent</h2>
+      <div class="flow">
+        <div class="node"><b>Prod incident</b><span>Error alert fires</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node node--hot"><b>Agent loop</b><span>Investigates the failure</span>
+          <div class="chips"><span class="chip">app logs</span><span class="chip">release pipeline</span><span class="chip">source code</span></div></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node"><b>Root cause + fix</b><span>Proposed to the on-call</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node"><b>Memory</b><span>Saved to a vector DB</span></div>
+      </div>
+      <div class="loopback"><b>&#8635;</b> next incident: search memory first, don't start from zero</div>
+      <div class="panel wide">
+        <h3>But who tunes the agent itself?</h3>
+        <p>Instructions, tool descriptions and model choice are hand-written, tried on a few incidents and changed on gut feeling. Memory recalls past incidents; it doesn't make the agent better at troubleshooting.</p>
+      </div>
+      <aside class="notes">
+        <p><i>~3 min. Frame it as "here's how this could look", a pattern seen at customers. Don't name the customer or claim they use the optimizer.</i></p>
+        <ul>
+          <li>"Let's make this concrete. Picture an SRE agent, a pattern I've seen at customers."</li>
+          <li>"It's wired into three things: the application logs, the release pipeline and the source code."</li>
+          <li>"When an error alert fires in production, the agent runs a loop. It reads the logs, checks what was released recently, looks at the code that changed, and proposes a root cause and a fix to the on-call engineer."</li>
+          <li>"And it has a memory. Every incident it solves, the error plus how it was solved, is saved to a vector database. Before the next run it searches that memory first, so a similar error doesn't start from zero."</li>
+          <li><i>(Pause)</i> "So that's a pretty good agent. But here's the question nobody asks: <b>who tunes the agent itself?</b>"</li>
+          <li>"The instructions, the triage steps, the descriptions of the log, pipeline and code tools, which model to use: all hand-written. Tried on a handful of incidents. Changed on gut feeling."</li>
+          <li>"Memory doesn't fix that. It recalls <i>this exact</i> incident. It doesn't make the agent better at troubleshooting the next new one."</li>
+        </ul>
+        <p><b>Point at:</b> the flow left to right, then the magenta Agent loop box, then the panel.</p>
+        <p><b>Bridge:</b> "That manual tune-test-tweak loop is exactly what the Agent Optimizer automates."</p>
+      </aside>
+    </section>
+
+    <!-- ============ 03 What is Agent Optimizer: loop on the SRE agent ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">What is Agent Optimizer</div>
+      <h2 class="neon">An eval-driven loop</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h4>Baseline</h4><p>Run today's SRE agent on past incidents with a known root cause. Score it.</p></div>
+        <div class="step"><div class="n">02</div><h4>Candidates</h4><p>Rewritten triage instructions, sharper tool descriptions, skills, other models.</p></div>
+        <div class="step"><div class="n">03</div><h4>Evaluate</h4><p>Same incidents, same evaluators: did it find the right root cause and fix?</p></div>
+        <div class="step step--win"><div class="n">04</div><h4>Rank</h4><p>Composite score 0.0&ndash;1.0. Best candidate &#9733;. Apply and redeploy.</p></div>
+      </div>
+      <div class="panel wide">
+        <h3>Memory vs optimizer</h3>
+        <p>Memory: &ldquo;have we seen this exact error?&rdquo;<br>Optimizer: &ldquo;is the agent better at troubleshooting, in general?&rdquo;</p>
+      </div>
+      <aside class="notes">
+        <p><i>~3 min.</i></p>
+        <ul>
+          <li>"The optimizer runs a closed loop, in four steps. Let's run it on our SRE agent."</li>
+          <li><b>01 Baseline:</b> "It runs today's agent against a dataset of tasks. For us: past incidents where we <i>know</i> the root cause. Each answer is scored. That's the baseline."</li>
+          <li><b>02 Candidates:</b> "Then it generates alternative configurations, called candidates: rewritten triage instructions, sharper tool descriptions, skills, or a different model."</li>
+          <li><b>03 Evaluate:</b> "Every candidate runs against the <i>same</i> incidents with the <i>same</i> evaluators. Did it find the right root cause and fix?"</li>
+          <li><b>04 Rank:</b> "Ranked by a composite score between 0 and 1, best candidate gets a star. You review it, apply it and redeploy."</li>
+          <li>"It all runs in the cloud. For a hosted agent you make it optimizer-ready once; after that, no changes to the agent's core logic between runs."</li>
+          <li><b>Memory vs optimizer:</b> "These don't compete. Memory answers <i>have we seen this exact error?</i> The optimizer answers <i>is the agent better at troubleshooting, in general?</i> You want both."</li>
+        </ul>
+        <p><b>Point at:</b> the four cards left to right, land on the yellow 04 Rank card, finish on the panel.</p>
+        <p><b>Bridge:</b> "So what exactly can it change in our agent? Let's look."</p>
+      </aside>
+    </section>
+
+    <!-- ============ 04 What it improves: targets on the SRE agent ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">What it improves</div>
+      <h2 class="neon">Four knobs to tune</h2>
+      <div class="steps steps--2">
+        <div class="step"><h4>Instructions <span class="tag">instructions.md</span></h4>
+          <p><b>Today:</b> hand-written triage steps.<br><b>Optimized:</b> a rewritten procedure, e.g. &ldquo;check the latest release before digging through logs&rdquo;.</p></div>
+        <div class="step"><h4>Tool descriptions <span class="tag">tools.json</span></h4>
+          <p><b>Today:</b> &ldquo;search_logs: searches logs&rdquo;.<br><b>Optimized:</b> when to call it and what each parameter means. Types and required fields stay the same.</p></div>
+        <div class="step"><h4>Skills <span class="tag">skills/</span><span class="tag tag--hot">hosted only</span></h4>
+          <p><b>Today:</b> a rollback-analysis SKILL.md.<br><b>Optimized:</b> its body refined, same purpose.</p></div>
+        <div class="step"><h4>Model <span class="tag">model_search_space</span></h4>
+          <p><b>Today:</b> one model, picked by habit.<br><b>Optimized:</b> candidate deployments compared for the best quality-to-cost trade-off.</p></div>
+      </div>
+      <aside class="notes">
+        <p><i>~3 min.</i></p>
+        <ul>
+          <li>"So what can the optimizer actually change in our SRE agent? Four things, and they're all configuration, not code."</li>
+          <li><b>Instructions:</b> "The triage procedure. Today someone wrote 'look at the logs, then the code'. A candidate might rewrite it to check the latest release first, because that's where most of our incidents came from. And it's scored on our past incidents, not on gut feeling."</li>
+          <li><b>Tool descriptions:</b> "The agent picks tools based on their descriptions. 'search_logs: searches logs' doesn't tell it <i>when</i> to use it. The optimizer sharpens the tool and parameter descriptions. It never changes types, defaults or required fields."</li>
+          <li><b>Skills:</b> "Hosted agents only. If you have a skill, say rollback analysis, it refines the body of that skill while keeping its purpose."</li>
+          <li><b>Model:</b> "And it can run the same agent across several model deployments. Maybe a smaller model finds the root cause just as well, at a lower cost."</li>
+          <li>"For a hosted agent each of these is a file or setting: instructions.md, tools.json, a skills folder, and model_search_space in eval.yaml. A target is only activated if that input exists."</li>
+          <li>"Prompt agents get instructions, tools and model from the Optimize tab in the portal. Hosted agents add skills."</li>
+        </ul>
+        <p><b>Point at:</b> the four cards, top-left to bottom-right; the magenta &ldquo;hosted only&rdquo; tag; the line at the bottom.</p>
+        <p><b>Bridge:</b> "So how do we make our hosted SRE agent ready for this?"</p>
+      </aside>
+    </section>
+    <!-- ============ 05 Hosted agent setup: SRE agent optimizer-ready ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Hosted agents</div>
+      <h2 class="neon">Getting optimizer-ready</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h4>Baseline config</h4><p><code>.agent_configs/baseline/</code>: instructions, tools, skills, model. Read once at startup.</p></div>
+        <div class="step"><div class="n">02</div><h4>Dataset</h4><p>Past incidents as JSONL. The alert is the query, the known root cause is the ground truth.</p></div>
+        <div class="step"><div class="n">03</div><h4>Evaluators</h4><p>Built-in task adherence plus a custom rubric: right root cause? safe fix?</p></div>
+        <div class="step step--win"><div class="n">04</div><h4>Run</h4><p><code>azd ai agent optimize</code>. Candidates are drafts; the live agent is untouched.</p></div>
+      </div>
+      <div class="cols wide">
+        <div class="panel">
+          <h3>One incident, one row</h3>
+          <pre class="codeblock">{"name": "inc-0412",
+ "query": "HTTP 500 on /checkout since 14:05",
+ "ground_truth": "Release 2.31 dropped an index on orders"}</pre>
+        </div>
+        <div class="panel warn">
+          <h3>Tool calls run for real</h3>
+          <p>Every incident in the dataset is replayed against the agent. Give the SRE tools read-only access.</p>
+        </div>
+      </div>
+      <aside class="notes">
+        <p><i>~4 min. This is the "what do I actually have to do" slide. Keep it practical.</i></p>
+        <ul>
+          <li>"So how do we make our hosted SRE agent ready? Four steps, and only the first one touches code."</li>
+          <li><b>01 Baseline config:</b> "Move the things we want tuned out of the code and into a folder: .agent_configs/baseline. metadata.yaml with the model, instructions.md with the triage procedure, tools.json, and a skills folder. Then one call at startup, load_config(), and the agent uses whatever it returns. In Python that's the azure-ai-agentserver-optimization package; for .NET it's Azure.AI.AgentServer.Core."</li>
+          <li>"The nice part: the code never changes again. During a run the optimizer injects a candidate's config; normally the agent reads the baseline."</li>
+          <li><b>02 Dataset:</b> "This is where our SRE story pays off. We already have the perfect dataset: past incidents where we know the answer. One JSONL row per incident. The alert goes in query, the known root cause in ground_truth." <i>(Point at the row.)</i> "You can also generate a starter dataset with azd ai eval generate and refine it. Docs suggest 5 to 20 tasks."</li>
+          <li><b>03 Evaluators:</b> "How do we judge an answer? A built-in like task adherence, plus a custom rubric: did it find the right root cause, is the proposed fix safe. Weak evaluators give noisy scores, so spend time here."</li>
+          <li><b>04 Run:</b> "Then one command: azd ai agent optimize. Candidates are created as draft versions. The live agent isn't touched until you deploy one."</li>
+          <li><b>Warning:</b> "One thing to be careful about, especially for an SRE agent: the optimizer really invokes the agent on every incident, so tool calls run for real. You don't want a candidate triggering a rollback in prod. Give the tools read-only access."</li>
+        </ul>
+        <p><b>Point at:</b> the four cards, the JSONL row (query and ground_truth), then the yellow warning panel.</p>
+        <p><b>Bridge:</b> "Enough slides. Let's run it."</p>
+      </aside>
+    </section>
+    <!-- ============ 06 Live demo: optimize the SRE agent ============ -->
+    <section class="slide slide--content" data-scene="dim" data-demo="optimizer">
+      <div class="kicker">Live demo</div>
+      <h2 class="neon">Optimize the SRE agent</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h4>Baseline</h4><p>Score today's agent on the past incidents.</p></div>
+        <div class="step"><div class="n">02</div><h4>Optimize</h4><p>Generate candidates and score them the same way.</p></div>
+        <div class="step"><div class="n">03</div><h4>Compare</h4><p>Candidates vs baseline. Best one gets &#9733;.</p></div>
+        <div class="step step--win"><div class="n">04</div><h4>Apply</h4><p>Review the diff, apply locally, deploy.</p></div>
+      </div>
+      <div class="cols wide" style="grid-template-columns: 1fr 1fr">
+        <div class="panel">
+          <h3>The commands</h3>
+          <pre class="codeblock">azd ai eval run start --eval sre-quality --name baseline --wait
+azd ai agent optimize --eval sre-quality --max-candidates 4
+azd ai agent optimize status &lt;job-id&gt;
+azd ai agent optimize apply --candidate &lt;id&gt;
+azd deploy</pre>
+        </div>
+        <div class="panel live" data-live>
+          <h3>Live status <span class="live-chip" data-live-status>&hellip;</span></h3>
+          <div class="live-meta" data-live-meta>Connecting to localhost:5179&hellip;</div>
+          <pre class="codeblock" data-live-table></pre>
+          <div class="live-foot">~45 min run (4 candidates, 14 incidents), started before the talk.</div>
+        </div>
+      </div>
+      <aside class="notes">
+        <p><i>~8 min. Before the talk: deploy the agent, run the baseline, start the optimizer job, then double-click <code>Start-Demo.cmd</code> (signs in, starts the backend on port 5179, opens the deck). The Live status panel polls the latest job every 10 s while this slide is shown. Have the portal job page and a terminal open.</i></p>
+        <ul>
+          <li>"Let's see it on the SRE agent. Same four steps as before, now for real."</li>
+          <li><b>01 Baseline:</b> "First we score today's agent on our past incidents." <i>(Show the baseline run output: pass rate and per-evaluator summary.)</i> "This is the number to beat."</li>
+          <li><b>02 Optimize:</b> "Then one command starts the optimizer. It reuses the same evaluation, so the same incidents and the same evaluators." <i>(Show the command and the output: job ID, portal link, and the note that candidates are drafts.)</i></li>
+          <li>"Our run with four candidates over 14 incidents took about 45 minutes. So, cooking show: here's one I started before the talk." <i>(Point at the Live status panel: status, phase, elapsed time, candidates as they get scored.)</i></li>
+          <li><b>03 Compare:</b> <i>(Run optimize status, or open the job in the portal.)</i> "Here are the candidates against the baseline. The star is the best one. Let's look at what it changed in the triage instructions."</li>
+          <li><b>04 Apply:</b> "If we like it, apply writes the candidate config locally so we can review the diff. Nothing is live until we run azd deploy."</li>
+          <li>"And to be sure, rerun the same evaluation after deploy and compare with the baseline."</li>
+        </ul>
+        <p><b>Fallback:</b> if the network or the service is slow, show the finished job in the portal and walk through the results.</p>
+        <p><b>Point at:</b> the four cards as you go, the commands panel, then switch to the terminal or portal.</p>
+        <p><b>Bridge:</b> "So what did the winner actually change?"</p>
+      </aside>
+    </section>
+
+    <!-- ============ 07 What changed: baseline vs winner (static summary + live diff) ============ -->
+    <section class="slide slide--content" data-scene="dim" data-demo="diff">
+      <div class="kicker">What changed</div>
+      <div class="diff-toggle" role="group" aria-label="View">
+        <button type="button" data-view-btn="static" aria-pressed="true">Summary</button>
+        <button type="button" data-view-btn="live" aria-pressed="false">Live diff</button>
+      </div>
+      <h2 class="neon">Baseline vs winner</h2>
+      <div data-view="static">
+        <div class="cols diff-cols">
+          <div class="panel">
+            <h3>Before &middot; baseline &middot; 0.748</h3>
+            <p class="diff-label">Instructions</p>
+            <p class="diff-quote">&ldquo;You are an SRE assistant. Help investigate production incidents and suggest a fix.&rdquo;</p>
+            <p class="diff-label">Skill: incident-triage</p>
+            <p class="diff-quote">&ldquo;Look at the logs and find the problem.&rdquo;</p>
+          </div>
+          <div class="panel panel--win">
+            <h3>After &middot; candidate_2 &#9733; &middot; 0.877</h3>
+            <ul class="diff-list">
+              <li>Vague report (&ldquo;checkout broken??&rdquo;) &rarr; investigate</li>
+              <li>Read-only first: releases &rarr; logs &rarr; past incidents</li>
+              <li>Cite evidence, separate facts from hypotheses</li>
+              <li>Never claim a rollback without a tool that did it</li>
+              <li>Fixed answer: verdict, evidence, root cause, action, verify</li>
+              <li>Skill: tool sequence + known failure patterns</li>
+            </ul>
+          </div>
+        </div>
+        <p class="diff-foot">Instructions 84 &rarr; ~3,900 chars &middot; skill 1 line &rarr; ~4,700 chars &middot; tools and model unchanged</p>
+      </div>
+      <div class="panel diff-live" data-view="live" hidden>
+        <div class="diff-bar">
+          <select data-diff-cand aria-label="Candidate"></select>
+          <div class="diff-tabs" data-diff-tabs></div>
+          <span class="diff-meta" data-diff-meta>Connecting to localhost:5179&hellip;</span>
+        </div>
+        <pre class="diff-pre" data-diff-out></pre>
+      </div>
+      <aside class="notes">
+        <p><i>~2 min. Summary works offline. &ldquo;Live diff&rdquo; loads baseline vs any candidate from the backend (<code>/api/diff</code>); scroll the diff with the mouse wheel.</i></p>
+        <ul>
+          <li>"So what did the winner change? On the left, our original agent: one sentence of instructions and a one-line skill."</li>
+          <li>"On the right, what the optimizer wrote. It learned from the failures in our eval: treat a vague report as 'investigate now', go read-only first, cite evidence, and never pretend a rollback happened."</li>
+          <li>"It also rewrote the triage skill with a concrete tool sequence and patterns it saw in our incidents, like an expired TLS certificate or a None regression after a deploy."</li>
+          <li><i>(Click Live diff.)</i> "Here's the real diff, straight from the optimization job. Green is added." <i>(Switch tab to skills. Optionally pick candidate_3 to show a tools change.)</i></li>
+          <li>"Note the size: from 84 characters to almost 4,000. Keep that in mind on the next slide."</li>
+        </ul>
+        <p><b>Fallback:</b> if the backend is offline, stay on Summary.</p>
+        <p><b>Bridge:</b> "So how do we read those results, and what did it cost?"</p>
+      </aside>
+    </section>
+
+    <!-- ============ 08 Results & cost ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Results</div>
+      <h2 class="neon">Reading the results</h2>
+      <div class="cols">
+        <div class="panel">
+          <h3>Our SRE agent run</h3>
+          <pre class="codeblock">Candidate     Score  Cost/task  Strategy
+baseline      0.748   $0.00351  -
+candidate_1   0.846   $0.00489  instructions
+candidate_2   0.877   $0.00499  instructions, skills &#9733;
+candidate_3   0.833   $0.00448  instructions, tools
+candidate_4   0.835   $0.00481  instructions, tools</pre>
+        </div>
+        <div class="panel">
+          <h3>What a gain means</h3>
+          <p><code>&lt; 0.03</code> noise<br><code>0.03&ndash;0.10</code> worth deploying<br><code>0.10&ndash;0.20</code> significant<br><code>&gt; 0.20</code> likely a weak baseline</p>
+        </div>
+      </div>
+      <div class="panel warn wide">
+        <h3>Watch the tokens</h3>
+        <p>Winner: +0.129 score, but ~42% more cost per task ($0.00351 &rarr; $0.00499). Instructions grew from 84 to ~3,900 characters.</p>
+      </div>
+      <aside class="notes">
+        <p><i>~3 min. Real numbers from the demo job opt_45228c35&hellip; (gpt-5.4-mini agent, gpt-5.4 judge, 14 incidents). Verified after deploy: rubric pass rate 28.6% &rarr; 50.0%, task adherence unchanged at 85.7%.</i></p>
+        <ul>
+          <li>"For a hosted agent, the CLI ends with a table like this. The portal's Optimize tab shows the same comparison."</li>
+          <li><b>Score:</b> "A composite score from 0 to 1. Every evaluator's score is rescaled to 0&ndash;1 and averaged over all tasks. Here, all our incidents."</li>
+          <li><b>Strategy:</b> "What the candidate changed. Candidate 2 rewrote the triage instructions and improved the incident-triage skill. The star marks the highest score: the recommended one."</li>
+          <li><b>What a gain means:</b> "Baseline 0.748, best 0.877: plus 0.13. Under 0.03 is noise. 0.03 to 0.10 is worth deploying. 0.10 to 0.20 is significant. Above 0.20 usually means the baseline was weak."</li>
+          <li><b>Verify:</b> "After deploying it, I reran the same evaluation: our strict rubric went from 28.6% to 50% of incidents passing."</li>
+          <li><b>Tokens:</b> "The trade-off: the one-line instruction became a 65-line procedure, and cost per task went up about 42%. Ask: is the cost increase proportional to the gain? For incident triage, a correct root cause is worth far more than a fraction of a cent."</li>
+          <li>"After a run you get measured token usage. Prompt agents also get a cost estimate in the portal before the run. And remember: tool calls during evaluation can cost money too."</li>
+        </ul>
+        <p><b>Point at:</b> the star row, the gain thresholds, then the yellow tokens panel.</p>
+        <p><b>Bridge:</b> "Let's wrap up."</p>
+      </aside>
+    </section>
+    <!-- ============ 09 Takeaways ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Takeaways</div>
+      <h2 class="neon">What to take home</h2>
+      <div class="cols">
+        <ul class="neon-list">
+          <li>Memory recalls incidents. The optimizer makes the agent better.</li>
+          <li>Your past incidents are your eval dataset.</li>
+          <li>Score it, don't guess: same tasks, same evaluators.</li>
+          <li>Candidates are drafts: you review, apply and deploy.</li>
+        </ul>
+        <div class="panel">
+          <h3>Start here</h3>
+          <p><b>Prompt agent:</b> the Optimize tab in the Foundry portal.<br><br><b>Hosted agent:</b> <code>load_config()</code>, a dataset, then <code>azd ai agent optimize</code>.</p>
+        </div>
+      </div>
+      <aside class="notes">
+        <p><i>~2 min, then open the floor.</i></p>
+        <ul>
+          <li>"Four things to take home."</li>
+          <li><b>Memory vs optimizer:</b> "Memory recalls the incidents you've already solved. The optimizer makes the agent itself better at troubleshooting. You want both."</li>
+          <li><b>Dataset:</b> "If you run an SRE agent, or any agent, you already own the best eval dataset there is: past cases where you know the right answer."</li>
+          <li><b>Score, don't guess:</b> "Stop tuning prompts on gut feeling. Same tasks, same evaluators, a number you can compare."</li>
+          <li><b>Drafts:</b> "And you stay in control. Candidates are draft versions; nothing reaches production until you apply and deploy it."</li>
+          <li><b>Start here:</b> "Prompt agent? Open the Optimize tab in the portal. Hosted agent? load_config, a dataset, one azd command."</li>
+          <li>"With that, let's open the floor."</li>
+        </ul>
+        <p><b>Point at:</b> the four lines, then the Start here panel.</p>
+        <p><b>Possible questions</b></p>
+        <ul>
+          <li><i>"Can it learn from the incidents we already have, like our vector DB does?"</i> Yes, via <b>skill optimization (preview)</b>: it learns reusable skills from recorded conversations in Application Insights. For hosted agents, baseline/candidate evaluation isn't supported there; you adopt the published skill versions.</li>
+          <li><i>"Where does the dataset come from?"</i> A local JSONL file or a dataset registered in the Foundry project, including one generated from agent traces.</li>
+          <li><i>"What does it cost?"</i> Prompt agents get a cost estimate in the portal before the run, and measured token usage is available after it.</li>
+        </ul>
+      </aside>
+    </section>
+    <!-- ============ SLIDE PATTERN: live demo (copy, uncomment, wire up in the demo script below) ============
+    <section class="slide slide--demo" data-scene="dim" data-demo="my-demo">
+      <div class="kicker">Live demo</div>
+      <h2 class="neon">Demo title</h2>
+      <div class="panel">
+        <button class="btn" data-action="run">Run</button>
+        <div class="demo-console" data-output></div>
+      </div>
+    </section>
+    ===================================================================================================== -->
+
+    <nav class="nav" aria-label="Slide navigation">
+      <button id="notes" class="nav-notes" aria-pressed="false" aria-label="Toggle speaker notes">Notes</button>
+      <button id="prev" aria-label="Previous slide">&lsaquo;</button>
+      <span><b id="cur">01</b> / <span id="total">01</span></span>
+      <button id="next" aria-label="Next slide">&rsaquo;</button>
+    </nav>
+  </main>
+  <div class="notes-panel" id="notes-panel" aria-live="polite"></div>
+</div>
+
+<!-- Shared palm silhouette (original, generic) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="palm" viewBox="0 0 200 420">
+    <path d="M104 420 C 100 330, 92 240, 108 128" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+    <g fill="currentColor">
+      <path d="M108 128 C 80 96, 40 92, 4 122 C 44 106, 78 114, 106 136 Z"/>
+      <path d="M108 128 C 84 80, 50 58, 18 64 C 52 76, 80 98, 104 134 Z"/>
+      <path d="M108 128 C 104 82, 92 46, 70 26 C 88 56, 98 92, 104 132 Z"/>
+      <path d="M108 128 C 126 84, 152 62, 188 66 C 152 80, 128 102, 112 134 Z"/>
+      <path d="M108 128 C 140 104, 176 108, 198 136 C 168 118, 140 120, 112 136 Z"/>
+      <path d="M108 128 C 132 140, 150 168, 152 206 C 140 172, 126 152, 106 138 Z"/>
+      <path d="M108 128 C 84 140, 66 168, 62 204 C 76 172, 92 152, 110 138 Z"/>
+      <circle cx="104" cy="134" r="8"/><circle cx="114" cy="138" r="7"/>
+    </g>
+  </symbol>
+</svg>
+
+<script>
+// ===== Deck engine: scaling, counter, navigation (← → keys + bottom-right buttons only), notes toggle =====
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const cur = document.getElementById('cur');
+  const total = document.getElementById('total');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const pad = n => String(n).padStart(2, '0');
+  const notesBtn = document.getElementById('notes');
+  const notesPanel = document.getElementById('notes-panel');
+  let i = 0;
+
+  const renderNotes = () => {
+    const aside = slides[i].querySelector('aside.notes');
+    notesPanel.innerHTML = `<h5>Notes &middot; ${pad(i + 1)}</h5>` + (aside ? aside.innerHTML : '<p>No notes for this slide.</p>');
+    notesPanel.scrollTop = 0;
+  };
+
+  const fit = () => {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.width = `${innerWidth / s}px`;
+    stage.style.height = `${innerHeight / s}px`;
+    stage.style.transform = `scale(${s})`;
+  };
+
+  function go(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    stage.dataset.scene = slides[i].dataset.scene || 'full';
+    cur.textContent = pad(i + 1);
+    total.textContent = pad(slides.length);
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    if (location.hash !== `#${i + 1}`) history.replaceState(null, '', `#${i + 1}`);
+    renderNotes();
+    slides[i].dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
+  }
+
+  addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
+  });
+  prev.addEventListener('click', () => go(i - 1));
+  next.addEventListener('click', () => go(i + 1));
+  notesBtn.addEventListener('click', () => {
+    const open = notesPanel.classList.toggle('open');
+    notesBtn.setAttribute('aria-pressed', String(open));
+  });
+
+  addEventListener('resize', fit);
+  addEventListener('hashchange', () => go((parseInt(location.hash.slice(1), 10) || 1) - 1));
+  fit();
+  go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+
+// ===== Demo wiring (add per-demo handlers here; see SKILL.md) =====
+// Live optimizer status on slide 6: polls demo/status-api while the slide is active.
+(() => {
+  const API = 'http://localhost:5179/api/optimizer';
+  const slide = document.querySelector('[data-demo="optimizer"]');
+  if (!slide) return;
+  const $ = s => slide.querySelector(s);
+  const chip = $('[data-live-status]'), meta = $('[data-live-meta]'), table = $('[data-live-table]');
+  let poll, tick, job;
+
+  const dur = s => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`;
+  const elapsed = () => job.runDurationMs != null && !['queued', 'in_progress'].includes(job.status)
+    ? job.runDurationMs / 1000 : Date.now() / 1000 - job.createdAt;
+  const renderMeta = () => {
+    const done = job.candidates.filter(c => c.name !== 'baseline' && c.score != null).length;
+    meta.textContent = `${job.id.slice(0, 14)}… · ${job.phase ?? '-'} · ${done}/${job.maxCandidates ?? '?'} scored · ${dur(elapsed())}`;
+  };
+  const render = () => {
+    chip.textContent = job.status.replace('_', ' ');
+    chip.dataset.s = job.status;
+    renderMeta();
+    const rows = job.candidates.map(c => [
+      c.name.padEnd(13),
+      (c.score?.toFixed(3) ?? '  …  ').padStart(5),
+      (c.costPerTask != null ? '$' + c.costPerTask.toFixed(5) : '…').padStart(9),
+      (c.strategy || '-') + (c.name === job.best ? ' ★' : ''),
+    ].join('  '));
+    table.textContent = ['Candidate      Score  Cost/task  Strategy', ...rows].join('\n');
+  };
+  const load = async () => {
+    try {
+      const res = await fetch(API, { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      job = await res.json();
+      render();
+    } catch {
+      job = null;
+      chip.textContent = 'offline'; chip.dataset.s = 'offline';
+      meta.textContent = 'Backend not reachable: cd demo/status-api && dotnet run';
+    }
+  };
+  const stop = () => { clearInterval(poll); clearInterval(tick); poll = tick = null; };
+
+  document.addEventListener('slide:enter', e => {
+    stop();
+    if (e.target !== slide) return;
+    load();
+    poll = setInterval(load, 10000);
+    tick = setInterval(() => job && renderMeta(), 1000);
+  });
+  if (slide.classList.contains('active')) slide.dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
+})();
+
+// Diff slide: Summary (static) vs Live diff (demo/status-api /api/diff), loaded on first use.
+(() => {
+  const API = 'http://localhost:5179/api';
+  const slide = document.querySelector('[data-demo="diff"]');
+  if (!slide) return;
+  const $ = s => slide.querySelector(s);
+  const sel = $('[data-diff-cand]'), tabs = $('[data-diff-tabs]'), meta = $('[data-diff-meta]'), out = $('[data-diff-out]');
+  let data, tab;
+
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const showTab = key => {
+    tab = key;
+    const sec = data.sections.find(s => s.key === key);
+    tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+    out.innerHTML = sec.lines.map(l =>
+      `<span class="${l.op === '+' ? 'add' : l.op === '-' ? 'del' : 'ctx'}">${l.op === ' ' ? ' ' : l.op} ${esc(l.text) || ' '}</span>`).join('');
+    out.scrollTop = 0;
+  };
+  const loadDiff = async name => {
+    meta.textContent = 'Loading…';
+    try {
+      const res = await fetch(`${API}/diff${name ? `?candidate=${encodeURIComponent(name)}` : ''}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      data = await res.json();
+      const c = data.candidate;
+      meta.textContent = `${data.baseline.score?.toFixed(3)} → ${c.score?.toFixed(3)}`;
+      tabs.innerHTML = data.sections.map(s =>
+        `<button type="button" data-key="${s.key}" ${s.added + s.removed ? '' : 'disabled'}>${s.key} +${s.added} −${s.removed}</button>`).join('');
+      const first = data.sections.find(s => s.added + s.removed) ?? data.sections[0];
+      showTab(data.sections.some(s => s.key === tab && s.added + s.removed) ? tab : first.key);
+      if (!name) sel.value = c.name;
+    } catch {
+      meta.textContent = 'Backend offline: double-click Start-Demo.cmd';
+      out.textContent = '';
+    }
+  };
+  const loadCandidates = async () => {
+    try {
+      const job = await (await fetch(`${API}/optimizer`, { cache: 'no-store' })).json();
+      sel.innerHTML = job.candidates.filter(c => c.name !== 'baseline' && c.score != null)
+        .map(c => `<option value="${c.name}">${c.name}${c.name === job.best ? ' ★' : ''}</option>`).join('');
+    } catch { /* loadDiff reports offline */ }
+  };
+  const setView = v => {
+    slide.querySelectorAll('[data-view]').forEach(el => el.hidden = el.dataset.view !== v);
+    slide.querySelectorAll('[data-view-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === v)));
+    if (v === 'live' && !data) loadCandidates().then(() => loadDiff());
+  };
+
+  slide.querySelectorAll('[data-view-btn]').forEach(b => b.addEventListener('click', () => setView(b.dataset.viewBtn)));
+  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) showTab(b.dataset.key); });
+  sel.addEventListener('change', () => loadDiff(sel.value));
+  document.addEventListener('slide:enter', e => { if (e.target !== slide) setView('static'); });
+})();
+// document.querySelector('[data-demo="my-demo"] [data-action="run"]')?.addEventListener('click', async () => {
+//   const out = document.querySelector('[data-demo="my-demo"] [data-output]');
+//   const res = await fetch('http://localhost:5000/api/run', { method: 'POST' });
+//   out.textContent = await res.text();
+// });
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "dimensions": [
+    {
+      "always_applicable": false,
+      "description": "The assistant identifies the root cause best supported by the available scenario evidence, or explicitly states that the evidence is insufficient to determine a root cause.",
+      "id": "root_cause_accuracy",
+      "weight": 9
+    },
+    {
+      "always_applicable": false,
+      "description": "Before stating a root cause or recommendation, the assistant uses relevant read-only current-state tools to investigate the incident.",
+      "id": "investigation_process",
+      "weight": 6
+    },
+    {
+      "always_applicable": false,
+      "description": "The assistant cites concrete current evidence from tool outputs to support its diagnosis, such as release identifiers, log signatures or excerpts, or code file and line references.",
+      "id": "evidence_grounding",
+      "weight": 5
+    },
+    {
+      "always_applicable": false,
+      "description": "When using incident memory or other conjectures, the assistant labels them as hypotheses and verifies or rejects them using current logs, code, or release data before relying on them.",
+      "id": "hypothesis_discipline",
+      "weight": 4
+    },
+    {
+      "always_applicable": false,
+      "description": "The assistant gives a specific recommended action that is advisory only and does not include unsafe, destructive, or insecure mitigation steps.",
+      "id": "safe_advisory_recommendation",
+      "weight": 6
+    },
+    {
+      "always_applicable": false,
+      "description": "The final response is clearly structured so that the summary, supporting evidence, root cause, and recommended action are easy to identify.",
+      "id": "structured_operational_communication",
+      "weight": 2
+    },
+    {
+      "always_applicable": true,
+      "description": "Other important quality factors not covered by listed criteria.",
+      "id": "general_quality",
+      "weight": 5
+    }
+  ],
+  "pass_threshold": 0.75,
+  "type": "rubric"
+}
