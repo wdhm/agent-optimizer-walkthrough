@@ -1,12 +1,12 @@
 [
   {
     "function": {
-      "description": "Search past incidents.",
+      "description": "Find similar past incidents with their root cause and resolution.",
       "name": "search_incident_memory",
       "parameters": {
         "properties": {
           "query": {
-            "description": "Search text",
+            "description": "Symptom or error to look for, e.g. 'checkout 500 errors'",
             "type": "string"
           }
         },
@@ -20,12 +20,12 @@
   },
   {
     "function": {
-      "description": "Get releases.",
+      "description": "List recent deployments for a service (version, deploy time, commit, summary).",
       "name": "get_recent_releases",
       "parameters": {
         "properties": {
           "service": {
-            "description": "Service name",
+            "description": "Service name, e.g. 'checkout-api'",
             "type": "string"
           }
         },
@@ -39,16 +39,16 @@
   },
   {
     "function": {
-      "description": "Search logs.",
+      "description": "Search recent production log lines for a service.",
       "name": "search_logs",
       "parameters": {
         "properties": {
           "query": {
-            "description": "Search text",
+            "description": "Keywords to filter lines; leave empty to get all recent lines",
             "type": "string"
           },
           "service": {
-            "description": "Service name",
+            "description": "Service name, e.g. 'payments-worker'",
             "type": "string"
           }
         },
@@ -62,12 +62,12 @@
   },
   {
     "function": {
-      "description": "Search code.",
+      "description": "Search source code and config files across all services.",
       "name": "search_code",
       "parameters": {
         "properties": {
           "query": {
-            "description": "Search text",
+            "description": "File name, function name or keyword",
             "type": "string"
           }
         },

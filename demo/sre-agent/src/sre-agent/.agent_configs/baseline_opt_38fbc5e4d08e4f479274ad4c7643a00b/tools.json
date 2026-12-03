@@ -1,0 +1,10 @@
+[
+  {"type": "function", "function": {"name": "search_incident_memory", "description": "Find similar past incidents with their root cause and resolution.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Symptom or error to look for, e.g. 'checkout 500 errors'"}}, "required": ["query"]}}},
+  {"type": "function", "function": {"name": "get_recent_releases", "description": "List recent deployments for a service (version, deploy time, commit, summary).",
+    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service name, e.g. 'checkout-api'"}}, "required": ["service"]}}},
+  {"type": "function", "function": {"name": "search_logs", "description": "Search recent production log lines for a service.",
+    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service name, e.g. 'payments-worker'"}, "query": {"type": "string", "description": "Keywords to filter lines; leave empty to get all recent lines"}}, "required": ["service"]}}},
+  {"type": "function", "function": {"name": "search_code", "description": "Search source code and config files across all services.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "File name, function name or keyword"}}, "required": ["query"]}}}
+]

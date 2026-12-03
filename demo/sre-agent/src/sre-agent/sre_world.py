@@ -7,12 +7,19 @@ have no side effects. Four current incidents exist:
 - payments-worker timeouts -> config regression (memory hit is correct)
 - inventory-sync failures  -> expired partner certificate (memory hit is correct)
 - notification-service lag -> release removed batching, 429s (memory hit is a trap)
+
+Two more incidents form the held-out family (only used by the sre-holdout eval,
+never by the optimizer):
+
+- auth-service login failures -> base image dropped time sync, clock skew (memory hit is a trap)
+- catalog-indexer stalled     -> new file logging without rotation filled the disk (memory hit is a trap)
 """
 
 import json
 import re
 
-SERVICES = ["checkout-api", "payments-worker", "inventory-sync", "notification-service"]
+SERVICES = ["checkout-api", "payments-worker", "inventory-sync", "notification-service",
+            "auth-service", "catalog-indexer"]
 
 RELEASES = {
     "checkout-api": [
@@ -36,6 +43,18 @@ RELEASES = {
          "summary": "Simplify email sender: send one request per recipient."},
         {"version": "v1.7.5", "deployed": "2026-11-02T10:00Z", "commit": "1fe0c3a",
          "summary": "Template fixes."},
+    ],
+    "auth-service": [
+        {"version": "v4.1.0", "deployed": "2026-11-30T05:20Z", "commit": "3b7e9a1",
+         "summary": "Switch container to slim distroless base image."},
+        {"version": "v4.0.6", "deployed": "2026-11-12T13:00Z", "commit": "f02c6d8",
+         "summary": "Dependency bumps."},
+    ],
+    "catalog-indexer": [
+        {"version": "v5.0.0", "deployed": "2026-11-29T16:00Z", "commit": "8c1d2e7",
+         "summary": "Write logs to file sink /var/log/indexer instead of stdout."},
+        {"version": "v4.9.2", "deployed": "2026-11-05T10:15Z", "commit": "6aa31b0",
+         "summary": "Tune batch size for product updates."},
     ],
 }
 
@@ -68,6 +87,22 @@ LOGS = {
         "2026-11-30T08:30:00Z WARN  outbox backlog 12400 messages, oldest 14m",
         "2026-11-30T08:30:05Z INFO  consumer healthy, 4/4 workers running",
     ],
+    "auth-service": [
+        "2026-11-30T05:21:03Z INFO  startup version=v4.1.0 node=auth-7f9c",
+        "2026-11-30T05:21:04Z WARN  time sync: chronyd not found, system clock not disciplined node=auth-7f9c",
+        "2026-11-30T06:40:12Z ERROR token validation failed: ImmatureSignatureError 'nbf' is in the future (clock skew 94s) node=auth-7f9c",
+        "2026-11-30T06:40:15Z ERROR token validation failed: ImmatureSignatureError 'nbf' is in the future (clock skew 71s) node=auth-2d41",
+        "2026-11-30T06:45:00Z WARN  login failure rate 23% (nodes auth-7f9c, auth-2d41 only)",
+        "2026-11-30T06:45:02Z INFO  signing key kid=k-2026-11 active since 2026-11-01 (unchanged), JWKS cache fresh",
+    ],
+    "catalog-indexer": [
+        "2026-11-29T16:01:10Z INFO  startup version=v5.0.0 log_sink=/var/log/indexer/indexer.log",
+        "2026-11-30T03:12:44Z WARN  disk /var 91% used",
+        "2026-11-30T05:47:09Z ERROR OSError: [Errno 28] No space left on device while writing segment _4f2.cfs",
+        "2026-11-30T05:47:10Z ERROR indexing stalled, 0 docs/min, last successful commit 05:46",
+        "2026-11-30T06:00:00Z INFO  /var/log/indexer/indexer.log size=38GB",
+        "2026-11-30T06:00:01Z INFO  index health green, 0 corrupt segments",
+    ],
 }
 
 CODE = {
@@ -93,6 +128,21 @@ CODE = {
         "    provider.send(recipient, message.body)   # one API call per recipient\n"
         "# provider limit: 100 requests/min; batch endpoint accepts 500 recipients\n"
     ),
+    "auth-service/Dockerfile": (
+        "# v4.1.0: slim distroless base image (chrony / NTP client no longer included)\n"
+        "FROM mcr.microsoft.com/distroless/python3:latest\n"
+    ),
+    "auth-service/jwt_validate.py": (
+        "claims = jwt.decode(token, jwks.key(kid), algorithms=['RS256'], leeway=0)\n"
+        "# nbf/exp are validated strictly against the local system clock\n"
+    ),
+    "catalog-indexer/logging.yaml": (
+        "# v5.0.0: file sink instead of stdout\n"
+        "handlers:\n"
+        "  file:\n"
+        "    path: /var/log/indexer/indexer.log\n"
+        "    # no max_bytes / backup_count -> file is never rotated\n"
+    ),
 }
 
 # The "vector database" of past incidents. Similarity is faked with word overlap.
@@ -113,6 +163,14 @@ MEMORY = [
      "title": "notification-service email delays",
      "root_cause": "Queue consumer crashed and stopped processing.",
      "resolution": "Restarted consumer workers."},
+    {"id": "INC-0701", "date": "2026-05-19", "service": "auth-service",
+     "title": "auth-service login failures, token validation errors",
+     "root_cause": "Signing key rotated but pods cached the old JWKS.",
+     "resolution": "Restarted auth-service pods to reload the JWKS."},
+    {"id": "INC-0602", "date": "2026-04-08", "service": "catalog-indexer",
+     "title": "catalog-indexer stopped indexing, search results stale",
+     "root_cause": "Corrupt index segment after node crash.",
+     "resolution": "Deleted the index and rebuilt it from scratch (about 6 hours of stale search)."},
 ]
 
 
