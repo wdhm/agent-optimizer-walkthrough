@@ -1,0 +1,10 @@
+[
+  {"type": "function", "function": {"name": "search_incident_memory", "description": "Search past incidents.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Search text"}}, "required": ["query"]}}},
+  {"type": "function", "function": {"name": "get_recent_releases", "description": "Get releases.",
+    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service name"}}, "required": ["service"]}}},
+  {"type": "function", "function": {"name": "search_logs", "description": "Search logs.",
+    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service name"}, "query": {"type": "string", "description": "Search text"}}, "required": ["service"]}}},
+  {"type": "function", "function": {"name": "search_code", "description": "Search code.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Search text"}}, "required": ["query"]}}}
+]
