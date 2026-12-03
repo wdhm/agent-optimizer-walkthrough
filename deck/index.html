@@ -162,6 +162,14 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5; color: var(--cyan); white-space: pre-wrap; word-break: break-word; }
 .panel.warn { border-color: rgba(255, 210, 63, .55); box-shadow: 0 0 24px rgba(255, 210, 63, .2); }
 .panel.warn h3 { color: var(--sun-mid); }
+.live h3 { display: flex; align-items: center; justify-content: space-between; }
+.live-chip { font-size: 15px; letter-spacing: .15em; padding: 3px 12px; border: 1px solid currentColor; border-radius: 999px; color: var(--muted); }
+.live-chip[data-s="in_progress"], .live-chip[data-s="queued"] { color: var(--sun-mid); box-shadow: 0 0 12px rgba(255, 210, 63, .35); }
+.live-chip[data-s="succeeded"] { color: var(--cyan); box-shadow: 0 0 12px rgba(62, 232, 255, .35); }
+.live-chip[data-s="failed"], .live-chip[data-s="offline"] { color: var(--magenta); }
+.live-meta { font-family: var(--font-mono); font-size: 16px; color: var(--muted); margin-bottom: 12px; }
+.live pre.codeblock { font-size: 16px; white-space: pre; }
+.live-foot { font-size: 17px; color: var(--muted); margin-top: 10px; }
 /* ----- Demo slide (pattern for live demos, see SKILL.md) ----- */
 .slide--demo h2 { font-size: 56px; margin: 12px 0 28px; }
 .demo-console { font-family: var(--font-mono); font-size: 20px; line-height: 1.5; height: 520px; overflow: auto; white-space: pre-wrap; margin-top: 20px; }
@@ -364,7 +372,7 @@ pre.codeblock { font-family: var(--font-mono); font-size: 17px; line-height: 1.5
         <div class="step"><div class="n">03</div><h4>Compare</h4><p>Candidates vs baseline. Best one gets &#9733;.</p></div>
         <div class="step step--win"><div class="n">04</div><h4>Apply</h4><p>Review the diff, apply locally, deploy.</p></div>
       </div>
-      <div class="cols wide">
+      <div class="cols wide" style="grid-template-columns: 1fr 1fr">
         <div class="panel">
           <h3>The commands</h3>
           <pre class="codeblock">azd ai eval run start --eval sre-quality --name baseline --wait
@@ -373,18 +381,20 @@ azd ai agent optimize status &lt;job-id&gt;
 azd ai agent optimize apply --candidate &lt;id&gt;
 azd deploy</pre>
         </div>
-        <div class="panel warn">
-          <h3>Cooking show</h3>
-          <p>Our run (4 candidates, 14 incidents) took ~45 min, so it was started before the talk.</p>
+        <div class="panel live" data-live>
+          <h3>Live status <span class="live-chip" data-live-status>&hellip;</span></h3>
+          <div class="live-meta" data-live-meta>Connecting to localhost:5179&hellip;</div>
+          <pre class="codeblock" data-live-table></pre>
+          <div class="live-foot">~45 min run (4 candidates, 14 incidents), started before the talk.</div>
         </div>
       </div>
       <aside class="notes">
-        <p><i>~8 min. Before the talk: deploy the agent, run the baseline, start the optimizer job and note the job ID. Have the portal job page and a terminal open.</i></p>
+        <p><i>~8 min. Before the talk: deploy the agent, run the baseline, start the optimizer job, then <code>az login</code> and <code>cd demo/status-api &amp;&amp; dotnet run</code> (port 5179). The Live status panel polls the latest job every 10 s while this slide is shown. Have the portal job page and a terminal open.</i></p>
         <ul>
           <li>"Let's see it on the SRE agent. Same four steps as before, now for real."</li>
           <li><b>01 Baseline:</b> "First we score today's agent on our past incidents." <i>(Show the baseline run output: pass rate and per-evaluator summary.)</i> "This is the number to beat."</li>
           <li><b>02 Optimize:</b> "Then one command starts the optimizer. It reuses the same evaluation, so the same incidents and the same evaluators." <i>(Show the command and the output: job ID, portal link, and the note that candidates are drafts.)</i></li>
-          <li>"Our run with four candidates over 14 incidents took about 45 minutes. So, cooking show: here's one I started before the talk."</li>
+          <li>"Our run with four candidates over 14 incidents took about 45 minutes. So, cooking show: here's one I started before the talk." <i>(Point at the Live status panel: status, phase, elapsed time, candidates as they get scored.)</i></li>
           <li><b>03 Compare:</b> <i>(Run optimize status, or open the job in the portal.)</i> "Here are the candidates against the baseline. The star is the best one. Let's look at what it changed in the triage instructions."</li>
           <li><b>04 Apply:</b> "If we like it, apply writes the candidate config locally so we can review the diff. Nothing is live until we run azd deploy."</li>
           <li>"And to be sure, rerun the same evaluation after deploy and compare with the baseline."</li>
@@ -566,6 +576,57 @@ candidate_4   0.835   $0.00481  instructions, tools</pre>
 })();
 
 // ===== Demo wiring (add per-demo handlers here; see SKILL.md) =====
+// Live optimizer status on slide 6: polls demo/status-api while the slide is active.
+(() => {
+  const API = 'http://localhost:5179/api/optimizer';
+  const slide = document.querySelector('[data-demo="optimizer"]');
+  if (!slide) return;
+  const $ = s => slide.querySelector(s);
+  const chip = $('[data-live-status]'), meta = $('[data-live-meta]'), table = $('[data-live-table]');
+  let poll, tick, job;
+
+  const dur = s => `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`;
+  const elapsed = () => job.runDurationMs != null && !['queued', 'in_progress'].includes(job.status)
+    ? job.runDurationMs / 1000 : Date.now() / 1000 - job.createdAt;
+  const renderMeta = () => {
+    const done = job.candidates.filter(c => c.name !== 'baseline' && c.score != null).length;
+    meta.textContent = `${job.id.slice(0, 14)}… · ${job.phase ?? '-'} · ${done}/${job.maxCandidates ?? '?'} scored · ${dur(elapsed())}`;
+  };
+  const render = () => {
+    chip.textContent = job.status.replace('_', ' ');
+    chip.dataset.s = job.status;
+    renderMeta();
+    const rows = job.candidates.map(c => [
+      c.name.padEnd(13),
+      (c.score?.toFixed(3) ?? '  …  ').padStart(5),
+      (c.costPerTask != null ? '$' + c.costPerTask.toFixed(5) : '…').padStart(9),
+      (c.strategy || '-') + (c.name === job.best ? ' ★' : ''),
+    ].join('  '));
+    table.textContent = ['Candidate      Score  Cost/task  Strategy', ...rows].join('\n');
+  };
+  const load = async () => {
+    try {
+      const res = await fetch(API, { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      job = await res.json();
+      render();
+    } catch {
+      job = null;
+      chip.textContent = 'offline'; chip.dataset.s = 'offline';
+      meta.textContent = 'Backend not reachable: cd demo/status-api && dotnet run';
+    }
+  };
+  const stop = () => { clearInterval(poll); clearInterval(tick); poll = tick = null; };
+
+  document.addEventListener('slide:enter', e => {
+    stop();
+    if (e.target !== slide) return;
+    load();
+    poll = setInterval(load, 10000);
+    tick = setInterval(() => job && renderMeta(), 1000);
+  });
+  if (slide.classList.contains('active')) slide.dispatchEvent(new CustomEvent('slide:enter', { bubbles: true }));
+})();
 // document.querySelector('[data-demo="my-demo"] [data-action="run"]')?.addEventListener('click', async () => {
 //   const out = document.querySelector('[data-demo="my-demo"] [data-output]');
 //   const res = await fetch('http://localhost:5000/api/run', { method: 'POST' });
