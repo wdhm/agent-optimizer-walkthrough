@@ -1,7 +1,11 @@
 # agent-optimizer-walkthrough
 Tech SHOT: Agent Optimizer in Microsoft Foundry - live HTML presentation + demo
 
-## Open the deck
+## Start everything (one click)
+
+Double-click **`Start-Demo.cmd`**. It checks your Azure sign-in (and opens a browser login if needed), starts the live-status backend in a minimized window, and opens the deck. Close the "Agent Optimizer demo backend" window when you're done.
+
+## Open the deck only
 
 ```powershell
 Start-Process .\deck\index.html
