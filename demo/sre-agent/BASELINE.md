@@ -1,4 +1,4 @@
-# Draft: "team v1" baseline (not deployed)
+# Baseline: "team v1"
 
 Story: a platform developer (not an SRE expert) built v1 in an afternoon with GitHub Copilot from the team's on-call runbook. It is reasonable: scoped instructions, a triage skill, documented tools.
 
@@ -14,4 +14,6 @@ What it lacks is tacit SRE judgment. It follows the runbook literally:
 
 The expert's job moves from writing the prompt to writing the eval criteria ("what a good answer looks like"). Agent Optimizer then closes the gaps.
 
-To use it: copy these files into `src/sre-agent/.agent_configs/baseline/` (keep `metadata.yaml`).
+The files live in `src/sre-agent/.agent_configs/baseline/`. They are frozen: don't hand-tune them toward a score.
+
+Held-out check: `sre-holdout` (auth-service, catalog-indexer) is a separate eval the optimizer never sees.

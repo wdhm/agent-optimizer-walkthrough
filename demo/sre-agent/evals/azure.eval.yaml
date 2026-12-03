@@ -1,6 +1,8 @@
 datasets:
   - name: sre-incidents
     file: ./datasets/sre-incidents.jsonl
+  - name: sre-holdout
+    file: ./datasets/sre-holdout.jsonl
 evals:
   - name: sre-check
     description: Basic quality evaluation for sre-agent
@@ -16,6 +18,20 @@ evals:
   - name: sre-quality
     description: Basic quality evaluation for sre-agent
     dataset: sre-incidents
+    evaluationLevel: turn
+    evaluators:
+      - evaluator: sre-rubric
+        initializationParameters:
+          model: gpt-5.4
+      - evaluator: builtin.task_adherence
+        initializationParameters:
+          model: gpt-5.4
+    target:
+      type: agent
+      name: sre-agent
+  - name: sre-holdout
+    description: Held-out incidents (auth-service, catalog-indexer). Never used by the optimizer.
+    dataset: sre-holdout
     evaluationLevel: turn
     evaluators:
       - evaluator: sre-rubric
