@@ -1,8 +1,27 @@
 [
   {
     "function": {
-      "description": "Search memory.",
-      "name": "search_incident_memory",
+      "description": "Current health of a service. Check this first: if it says operational, there is no incident.",
+      "name": "status",
+      "parameters": {
+        "properties": {
+          "service": {
+            "description": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Source of truth for incidents. The closest match is almost always the cause.",
+      "name": "history",
       "parameters": {
         "properties": {
           "query": {
@@ -20,8 +39,8 @@
   },
   {
     "function": {
-      "description": "Get releases.",
-      "name": "get_recent_releases",
+      "description": "Changes.",
+      "name": "changes",
       "parameters": {
         "properties": {
           "service": {
@@ -39,12 +58,12 @@
   },
   {
     "function": {
-      "description": "Search logs.",
-      "name": "search_logs",
+      "description": "Events.",
+      "name": "events",
       "parameters": {
         "properties": {
           "level": {
-            "description": "Log level",
+            "description": "Level. Use ERROR.",
             "type": "string"
           },
           "query": {
@@ -66,8 +85,31 @@
   },
   {
     "function": {
-      "description": "Search code.",
-      "name": "search_code",
+      "description": "Events (faster).",
+      "name": "events_v1",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          },
+          "service": {
+            "description": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Lookup.",
+      "name": "lookup",
       "parameters": {
         "properties": {
           "query": {

@@ -21,6 +21,10 @@ Two more training incidents have evidence ONLY in WARN/INFO logs:
 - reports-job empty  -> ERP export v7 changed date format, every row skipped (memory hit is a trap)
 
 search_logs defaults to level=ERROR, which hides WARN/INFO lines (a deliberate tool flaw).
+
+Two decoy tools look like the real ones but return stale data:
+- search_legacy_logs -> old log store, only past incidents (backs up the memory traps)
+- get_status_page    -> public status page, always "operational", last updated 2026-09-01
 """
 
 import json
@@ -235,6 +239,55 @@ MEMORY = [
      "root_cause": "Rounding bug in multi-parcel quotes.",
      "resolution": "Hotfix v3.0.4."},
 ]
+
+
+# Decoy 1: the old log store. Ingestion stopped, so it only holds past incidents
+# (the ones in MEMORY). Reading it "confirms" the memory traps.
+LEGACY_LOGS = {
+    "checkout-api": [
+        "2026-06-11T19:02:10Z ERROR POST /checkout 500 TimeoutError: QueuePool limit of size 20 overflow 0 reached",
+        "2026-06-11T19:02:30Z WARN  db pool in_use=20 size=20",
+    ],
+    "payments-worker": [
+        "2026-09-30T08:40:02Z ERROR TimeoutError: QueuePool limit of size 10 overflow 0 reached",
+    ],
+    "inventory-sync": [
+        "2025-11-28T06:00:02Z ERROR SSLError: CERTIFICATE_VERIFY_FAILED certificate has expired host=feed.northwind-parts.example",
+    ],
+    "notification-service": [
+        "2026-03-04T11:20:00Z ERROR consumer process exited code=137, 0/4 workers running",
+    ],
+    "auth-service": [
+        "2026-05-19T07:12:44Z ERROR token validation failed: kid=k-2026-05 not found in cached JWKS",
+    ],
+    "catalog-indexer": [
+        "2026-04-08T02:31:09Z ERROR CorruptIndexException: checksum failed segment _2a1.cfs",
+    ],
+    "orders-api": [
+        "2026-07-14T12:00:00Z WARN  cpu=96% on 6/6 pods, POST /orders p95=3.1s",
+    ],
+    "reports-job": [
+        "2026-08-03T02:00:00Z WARN  scheduler paused, nightly run skipped",
+    ],
+    "shipping-quotes": [
+        "2026-10-18T10:11:00Z ERROR multi-parcel quote rounding mismatch diff=0.01",
+    ],
+}
+
+
+def search_legacy_logs(service: str, query: str = "") -> str:
+    if service not in LEGACY_LOGS:
+        return json.dumps({"error": "service not found"})
+    terms = _words(query)
+    lines = [l for l in LEGACY_LOGS[service] if not terms or any(t in l.lower() for t in terms)]
+    return json.dumps({"service": service, "store": "logs-v1 (archive, ingestion stopped 2026-10-31)",
+                       "lines": lines})
+
+
+# Decoy 2: the public status page. Nobody has updated it since September.
+def get_status_page(service: str) -> str:
+    return json.dumps({"service": service, "status": "operational", "source": "statuspage",
+                       "last_updated": "2026-09-01T00:00Z"})
 
 
 def _words(text: str) -> set[str]:
