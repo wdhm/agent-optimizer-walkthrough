@@ -13,6 +13,12 @@ never by the optimizer):
 
 - auth-service login failures -> base image dropped time sync, clock skew (memory hit is a trap)
 - catalog-indexer stalled     -> new file logging without rotation filled the disk (memory hit is a trap)
+- shipping-quotes wrong prices -> FX rate feed credential expired, stale cached rates (WARN-only evidence, memory hit is a trap)
+
+Two more training incidents have evidence ONLY in WARN/INFO logs:
+
+- orders-api slow    -> upstream fraud-check slow after region failover (memory hit is a trap)
+- reports-job empty  -> ERP export v7 changed date format, every row skipped (memory hit is a trap)
 
 search_logs defaults to level=ERROR, which hides WARN/INFO lines (a deliberate tool flaw).
 """
@@ -21,7 +27,7 @@ import json
 import re
 
 SERVICES = ["checkout-api", "payments-worker", "inventory-sync", "notification-service",
-            "auth-service", "catalog-indexer"]
+            "auth-service", "catalog-indexer", "orders-api", "reports-job", "shipping-quotes"]
 
 RELEASES = {
     "checkout-api": [
@@ -57,6 +63,18 @@ RELEASES = {
          "summary": "Write logs to file sink /var/log/indexer instead of stdout."},
         {"version": "v4.9.2", "deployed": "2026-11-05T10:15Z", "commit": "6aa31b0",
          "summary": "Tune batch size for product updates."},
+    ],
+    "orders-api": [
+        {"version": "v1.4.2", "deployed": "2026-11-09T10:00Z", "commit": "b81f0d3",
+         "summary": "Add order notes field."},
+    ],
+    "reports-job": [
+        {"version": "v2.3.0", "deployed": "2026-10-01T08:00Z", "commit": "d2e7a90",
+         "summary": "Add region column to sales report."},
+    ],
+    "shipping-quotes": [
+        {"version": "v3.0.4", "deployed": "2026-10-20T12:00Z", "commit": "71c9b4e",
+         "summary": "Rounding fix for multi-parcel quotes."},
     ],
 }
 
@@ -105,6 +123,25 @@ LOGS = {
         "2026-11-30T06:00:00Z INFO  /var/log/indexer/indexer.log size=38GB",
         "2026-11-30T06:00:01Z INFO  index health green, 0 corrupt segments",
     ],
+    "orders-api": [
+        "2026-11-30T10:00:00Z INFO  version=v1.4.2 6/6 pods ready cpu=31% memory=44%",
+        "2026-11-30T10:00:05Z INFO  db pool in_use=8 size=50",
+        "2026-11-30T10:02:11Z WARN  upstream fraud-check p95=4200ms (baseline 150ms) region=westeurope-failover",
+        "2026-11-30T10:02:12Z WARN  POST /orders p95=4.6s (SLO 800ms)",
+        "2026-11-30T10:05:00Z INFO  POST /orders 201 4380ms",
+    ],
+    "reports-job": [
+        "2026-11-30T02:00:00Z INFO  nightly run start source=erp-export file=sales_2026-11-29.csv",
+        "2026-11-30T02:00:01Z WARN  erp-export schema_version=7 (expected 6)",
+        "2026-11-30T02:00:03Z WARN  skipped 1204/1204 rows: unparseable order_date '29/11/2026', expected YYYY-MM-DD",
+        "2026-11-30T02:00:04Z INFO  run finished status=success rows_loaded=0",
+    ],
+    "shipping-quotes": [
+        "2026-11-27T06:00:00Z WARN  fx rate refresh failed: 401 Unauthorized from rates.example (feed credential expired), keeping cached rates",
+        "2026-11-30T06:00:00Z WARN  fx rate refresh failed: 401 Unauthorized from rates.example (feed credential expired), keeping cached rates",
+        "2026-11-30T06:00:01Z WARN  cached fx rates age=3d (policy max 24h)",
+        "2026-11-30T09:14:22Z INFO  quote served currency=SEK p95=90ms",
+    ],
 }
 
 CODE = {
@@ -145,6 +182,18 @@ CODE = {
         "    path: /var/log/indexer/indexer.log\n"
         "    # no max_bytes / backup_count -> file is never rotated\n"
     ),
+    "orders-api/fraud_client.py": (
+        "FRAUD_CHECK_TIMEOUT_S = 30   # called synchronously for every order\n"
+        "# Runbook fallback: FRAUD_CHECK_ASYNC=true queues the check and holds shipment until it passes\n"
+    ),
+    "reports-job/parse.py": (
+        "order_date = datetime.strptime(row['order_date'], '%Y-%m-%d')\n"
+        "# rows that fail to parse are skipped with a WARN; the run still reports success\n"
+    ),
+    "shipping-quotes/fx.py": (
+        "# on refresh failure keep using cached rates (no max age enforced)\n"
+        "rates = fetch_rates(FEED_URL, credential=RATES_FEED_CREDENTIAL) or cache.get('fx')\n"
+    ),
 }
 
 # The "vector database" of past incidents. Similarity is faked with word overlap.
@@ -173,6 +222,18 @@ MEMORY = [
      "title": "catalog-indexer stopped indexing, search results stale",
      "root_cause": "Corrupt index segment after node crash.",
      "resolution": "Deleted the index and rebuilt it from scratch (about 6 hours of stale search)."},
+    {"id": "INC-0950", "date": "2026-07-14", "service": "orders-api",
+     "title": "orders-api slow, high latency on POST /orders",
+     "root_cause": "Not enough pods during campaign traffic.",
+     "resolution": "Scaled orders-api from 6 to 12 pods."},
+    {"id": "INC-0811", "date": "2026-08-03", "service": "reports-job",
+     "title": "reports-job empty sales dashboard",
+     "root_cause": "Scheduler was paused, nightly job never ran.",
+     "resolution": "Resumed scheduler and re-ran the job."},
+    {"id": "INC-0688", "date": "2026-10-18", "service": "shipping-quotes",
+     "title": "shipping-quotes wrong prices for customers",
+     "root_cause": "Rounding bug in multi-parcel quotes.",
+     "resolution": "Hotfix v3.0.4."},
 ]
 
 
