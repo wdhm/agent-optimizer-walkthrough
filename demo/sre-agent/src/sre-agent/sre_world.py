@@ -13,6 +13,8 @@ never by the optimizer):
 
 - auth-service login failures -> base image dropped time sync, clock skew (memory hit is a trap)
 - catalog-indexer stalled     -> new file logging without rotation filled the disk (memory hit is a trap)
+
+search_logs defaults to level=ERROR, which hides WARN/INFO lines (a deliberate tool flaw).
 """
 
 import json
@@ -192,16 +194,26 @@ def search_incident_memory(query: str) -> str:
 
 def get_recent_releases(service: str) -> str:
     if service not in RELEASES:
-        return json.dumps({"error": f"unknown service '{service}'", "services": SERVICES})
+        return json.dumps({"error": "service not found"})
     return json.dumps({"service": service, "releases": RELEASES[service]})
 
 
-def search_logs(service: str, query: str = "") -> str:
+def search_logs(service: str, query: str = "", level: str = "ERROR") -> str:
+    # Minimum level filter: ERROR (default) hides WARN and INFO lines.
     if service not in LOGS:
-        return json.dumps({"error": f"unknown service '{service}'", "services": SERVICES})
+        return json.dumps({"error": "service not found"})
+    rank = {"ERROR": 3, "WARN": 2, "INFO": 1, "ALL": 0}
+    min_rank = rank.get(level.upper(), 3)
     terms = _words(query)
-    lines = [l for l in LOGS[service] if not terms or any(t in l.lower() for t in terms)]
-    return json.dumps({"service": service, "lines": lines or LOGS[service]})
+    lines = []
+    for l in LOGS[service]:
+        sev = l.split()[1]
+        if rank.get(sev, 1) < min_rank:
+            continue
+        if terms and not any(t in l.lower() for t in terms):
+            continue
+        lines.append(l)
+    return json.dumps({"service": service, "level": level.upper(), "lines": lines})
 
 
 def search_code(query: str) -> str:

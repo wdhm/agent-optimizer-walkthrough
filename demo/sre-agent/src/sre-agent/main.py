@@ -40,9 +40,10 @@ def get_recent_releases(
 def search_logs(
     service: Annotated[str, Field(description="Service name")],
     query: Annotated[str, Field(description="Search text")] = "",
+    level: Annotated[str, Field(description="Log level")] = "ERROR",
 ) -> str:
     """Search logs."""
-    return sre_world.search_logs(service, query)
+    return sre_world.search_logs(service, query, level)
 
 
 @tool(approval_mode="never_require")
