@@ -1,0 +1,86 @@
+[
+  {
+    "function": {
+      "description": "Search memory.",
+      "name": "search_incident_memory",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Get releases.",
+      "name": "get_recent_releases",
+      "parameters": {
+        "properties": {
+          "service": {
+            "description": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Search logs.",
+      "name": "search_logs",
+      "parameters": {
+        "properties": {
+          "level": {
+            "description": "Log level",
+            "type": "string"
+          },
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          },
+          "service": {
+            "description": "Service",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Search code.",
+      "name": "search_code",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Search text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  }
+]
