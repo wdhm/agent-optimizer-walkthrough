@@ -1,82 +1,86 @@
 [
   {
+    "type": "function",
     "function": {
-      "description": "Find similar past incidents with their root cause and resolution.",
       "name": "search_incident_memory",
+      "description": "Search memory.",
       "parameters": {
+        "type": "object",
         "properties": {
           "query": {
-            "description": "Symptom or error to look for, e.g. 'checkout 500 errors'",
-            "type": "string"
+            "type": "string",
+            "description": "Search text"
           }
         },
         "required": [
           "query"
-        ],
-        "type": "object"
+        ]
       }
-    },
-    "type": "function"
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "List recent deployments for a service (version, deploy time, commit, summary).",
       "name": "get_recent_releases",
+      "description": "Get releases.",
       "parameters": {
+        "type": "object",
         "properties": {
           "service": {
-            "description": "Service name, e.g. 'checkout-api'",
-            "type": "string"
+            "type": "string",
+            "description": "Service"
           }
         },
         "required": [
           "service"
-        ],
-        "type": "object"
+        ]
       }
-    },
-    "type": "function"
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "Search recent production log lines for a service.",
       "name": "search_logs",
+      "description": "Search logs.",
       "parameters": {
+        "type": "object",
         "properties": {
+          "level": {
+            "type": "string",
+            "description": "Log level"
+          },
           "query": {
-            "description": "Keywords to filter lines; leave empty to get all recent lines",
-            "type": "string"
+            "type": "string",
+            "description": "Search text"
           },
           "service": {
-            "description": "Service name, e.g. 'payments-worker'",
-            "type": "string"
+            "type": "string",
+            "description": "Service"
           }
         },
         "required": [
           "service"
-        ],
-        "type": "object"
+        ]
       }
-    },
-    "type": "function"
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "Search source code and config files across all services.",
       "name": "search_code",
+      "description": "Search code.",
       "parameters": {
+        "type": "object",
         "properties": {
           "query": {
-            "description": "File name, function name or keyword",
-            "type": "string"
+            "type": "string",
+            "description": "Search text"
           }
         },
         "required": [
           "query"
-        ],
-        "type": "object"
+        ]
       }
-    },
-    "type": "function"
+    }
   }
 ]

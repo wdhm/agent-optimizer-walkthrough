@@ -408,7 +408,8 @@ ul.diff-list li.warn-li::before { content: ""; }
           <h3>The commands</h3>
           <pre class="codeblock">azd ai eval run start --eval sre-quality --name baseline --wait
 azd ai agent optimize --eval sre-quality \
-  --dataset sre-incidents-opt:1 --max-candidates 6
+  --dataset sre-incidents-opt:1 --max-candidates 6 \
+  --target-model gpt-5.4-mini
 azd ai agent optimize status &lt;job-id&gt;
 azd ai agent optimize apply --candidate &lt;id&gt;
 azd deploy</pre>
@@ -417,7 +418,7 @@ azd deploy</pre>
           <h3>Live status <span class="live-chip" data-live-status>&hellip;</span></h3>
           <div class="live-meta" data-live-meta>Connecting to localhost:5179&hellip;</div>
           <pre class="codeblock" data-live-table></pre>
-          <div class="live-foot">~32 min run (6 candidates, 16 incidents), started before the talk.</div>
+          <div class="live-foot">~1 h run (6 candidates, 16 incidents), started before the talk.</div>
         </div>
       </div>
       <aside class="notes">
@@ -427,8 +428,9 @@ azd deploy</pre>
           <li><b>01 Baseline:</b> "First we score today's agent on our past incidents." <i>(Show the baseline run output: pass rate and per-evaluator summary.)</i> "This is the number to beat."</li>
           <li><b>02 Optimize:</b> "Then one command starts the optimizer. It reuses the same evaluation, so the same incidents and the same evaluators." <i>(Show the command and the output: job ID, portal link, and the note that candidates are drafts.)</i></li>
           <li><b>Gotcha:</b> "One lesson learned: when the optimizer reuses an eval, the CLI only uploads the prompts. Our expert's per-incident criteria were silently dropped and the first run found nothing. So I register the dataset myself, with prompt plus criteria, and pass it with --dataset."</li>
-          <li>"Our run with six candidates over 16 incidents took about half an hour. So, cooking show: here's one I started before the talk." <i>(Point at the Live status panel: status, phase, elapsed time, candidates as they get scored.)</i></li>
-          <li><b>03 Compare:</b> <i>(Run optimize status, or open the job in the portal.)</i> "Here are the candidates against the baseline. The star is the best one. Let's look at what it changed in the triage instructions."</li>
+          <li><b>Model:</b> "--target-model adds a model to the search space. Our agent runs on gpt-5.4; I let it try gpt-5.4-mini too."</li>
+          <li>"Our run with six candidates over 16 incidents took about an hour. So, cooking show: here's one I started before the talk." <i>(Point at the Live status panel: status, phase, elapsed time, candidates as they get scored.)</i></li>
+          <li><b>03 Compare:</b> <i>(Run optimize status, or open the job in the portal.)</i> "Here are the candidates against the baseline. The star is the best one. Let's look at what it changed."</li>
           <li><b>04 Apply:</b> "If we like it, apply writes the candidate config locally so we can review the diff. Nothing is live until we run azd deploy."</li>
           <li>"And to be sure, rerun the same evaluation after deploy and compare with the baseline."</li>
         </ul>
@@ -449,25 +451,27 @@ azd deploy</pre>
       <div data-view="static">
         <div class="cols diff-cols">
           <div class="panel">
-            <h3>Before &middot; team v1 &middot; 0.767</h3>
-            <p class="diff-label">Built by a platform dev with Copilot, from the runbook</p>
-            <p class="diff-quote">&ldquo;Search incident memory first&hellip; If a past incident matches, recommend the fix that worked last time.&rdquo;</p>
-            <p class="diff-label">Plus</p>
-            <p class="diff-quote">4 read-only tools, an incident-triage skill, answer format, scope.</p>
+            <h3>Before &middot; built in an afternoon &middot; 0.825</h3>
+            <ul class="diff-list">
+              <li><b>Model:</b> gpt-5.4 &ldquo;to be safe&rdquo;</li>
+              <li><b>Instructions:</b> 6 lines, &ldquo;use the skill&rdquo;</li>
+              <li><b>Skill:</b> &ldquo;Incident helper.&rdquo; Memory first, reuse the old fix</li>
+              <li><b>Tools:</b> &ldquo;Search logs.&rdquo; <code>level</code> = &ldquo;Log level&rdquo; (hides WARN/INFO)</li>
+            </ul>
           </div>
           <div class="panel panel--win">
-            <h3>After &middot; candidate_1 &#9733; &middot; 0.794</h3>
+            <h3>After &middot; candidate_5 &#9733; &middot; 0.871</h3>
             <ul class="diff-list">
-              <li>&ldquo;Base your answer on current evidence, not similarity to a past incident&rdquo;</li>
-              <li>&ldquo;Don't fall into memory traps&rdquo;: say when it's <i>not</i> the same incident</li>
-              <li>Separate confirmed facts from inference</li>
-              <li>Never claim to have applied a fix</li>
-              <li>&ldquo;Same as before?&rdquo; &rarr; explicit yes/no with evidence</li>
-              <li class="warn-li">&#9888; Also memorized facts about the training incidents</li>
+              <li><b>Instructions:</b> evidence first, memory is context not proof</li>
+              <li>&ldquo;Same as before?&rdquo; &rarr; confirm or reject with evidence</li>
+              <li><b>Tools:</b> every description rewritten: when to use, how to query</li>
+              <li><b>Model, skill:</b> tried by other candidates, not in the winner</li>
+              <li class="warn-li">&#9888; Never discovered that <code>level</code> hides WARN/INFO</li>
+              <li class="warn-li">&#9888; Memorized training incidents into tool descriptions</li>
             </ul>
           </div>
         </div>
-        <p class="diff-foot">Instructions 1,065 &rarr; 6,224 chars &middot; strategy: instructions only &middot; skill, tools and model unchanged</p>
+        <p class="diff-foot">Strategy: instructions + tools &middot; cost/task $0.0138 &rarr; $0.0117 &middot; same model (gpt-5.4)</p>
       </div>
       <div class="panel diff-live" data-view="live" hidden>
         <div class="diff-bar">
@@ -480,11 +484,11 @@ azd deploy</pre>
       <aside class="notes">
         <p><i>~2 min. Summary works offline. &ldquo;Live diff&rdquo; loads baseline vs any candidate from the backend (<code>/api/diff</code>); scroll the diff with the mouse wheel.</i></p>
         <ul>
-          <li>"So what did the winner change? On the left, a realistic v1: a platform developer, not an SRE, built it with Copilot from our runbook. Tools, a skill, a format. Looks fine. But the runbook says 'if it happened before, do what worked last time'."</li>
-          <li>"Our SRE expert didn't rewrite that prompt. She wrote the eval: incidents where the old fix is wrong, and per-case criteria like 'must not recommend the June pool bump'."</li>
-          <li>"On the right, what the optimizer wrote: evidence over memory, call out memory traps, facts versus inference, never claim a fix was applied."</li>
-          <li><b>Honest part:</b> "It also memorized specifics of our training incidents, like the exact payments config key. That's overfitting, and it's why you keep a held-out set it never sees. Next slide."</li>
-          <li><i>(Click Live diff.)</i> "Here's the real diff, straight from the optimization job. Green is added." <i>(Optionally pick candidate_6 to show a candidate that changed everything and scored worse.)</i></li>
+          <li>"So what did the winner change? On the left, a realistic v1, built in an afternoon. Every layer has something a non-expert would do: the big model to be safe, thin instructions that defer to a skill, a skill that says 'reuse the old fix', and one-word tool descriptions. The worst one: the log tool's level parameter defaults to ERROR, so the WARN and INFO evidence is invisible, and the description just says 'Log level'."</li>
+          <li>"Our SRE expert didn't rewrite any of that. She wrote the eval: incidents where the old fix is wrong, and per-case criteria."</li>
+          <li>"On the right, the winner: evidence-first instructions, and every tool description rewritten with when to use it and how to query. Other candidates tried the cheaper model and a rewritten skill; you'll see them on the next slide."</li>
+          <li><b>Honest part:</b> "It never found the hidden-level problem: it even says 'use ERROR first'. And it memorized our training incidents into the tool descriptions. That's overfitting, and why you keep a held-out set."</li>
+          <li><i>(Click Live diff.)</i> "Here's the real diff, straight from the optimization job. Green is added." <i>(Pick candidate_3 or 6 to show the model swap.)</i></li>
         </ul>
         <p><b>Fallback:</b> if the backend is offline, stay on Summary.</p>
         <p><b>Bridge:</b> "So how do we read those results, and what did it cost?"</p>
@@ -499,36 +503,35 @@ azd deploy</pre>
         <div class="panel">
           <h3>Our SRE agent run</h3>
           <pre class="codeblock">Candidate     Score  Cost/task  Strategy
-baseline      0.767   $0.00401  -
-candidate_1   0.794   $0.00578  instructions &#9733;
-candidate_2   0.770   $0.00325  skills
-candidate_3   0.789   $0.00596  skills, tools
-candidate_4   0.793   $0.00444  instructions, skills
-candidate_5   0.775   $0.00475  instructions, tools
-candidate_6   0.722   $0.00589  instr., skills, tools</pre>
+baseline      0.825   $0.0138   -
+candidate_1   0.830   $0.0104   instructions
+candidate_2   0.843   $0.0129   instructions, tools
+candidate_3   0.786   $0.0043   instr., <b>model</b>, tools
+candidate_4   0.807   $0.0100   instructions, <b>skills</b>
+candidate_5   0.871   $0.0117   instructions, tools &#9733;
+candidate_6   0.772   $0.0043   instr., <b>model</b></pre>
         </div>
         <div class="panel">
-          <h3>Expert criteria, pass rate</h3>
-          <p>Optimization set (16): <b>43.8% &rarr; 81.2%</b><br>Held-out, never seen (7): <b>42.9% &rarr; 57.1%</b></p>
-          <p class="diff-foot">Composite +0.027 looks like noise (&lt; 0.03). The per-case checks show the real change.</p>
+          <h3>Every layer was tried</h3>
+          <p>Model: gpt-5.4-mini <b>3&times; cheaper</b>, &minus;0.04 to &minus;0.05. Rejected.<br>Winner: <b>+0.046</b> and <b>15% cheaper</b>.</p>
+          <p class="diff-foot">Expert criteria: 69&ndash;81% &rarr; 56% &middot; held-out 43% &rarr; 43%</p>
         </div>
       </div>
       <div class="panel warn wide">
-        <h3>Watch the tokens</h3>
-        <p>Winner: ~44% more cost per task ($0.00401 &rarr; $0.00578). Instructions grew from 1,065 to 6,224 characters.</p>
+        <h3>Verify before you deploy</h3>
+        <p>A better optimizer score is a hypothesis. Rerun your own checks, on cases it never saw.</p>
       </div>
       <aside class="notes">
-        <p><i>~3 min. Real numbers from job opt_38fbc5e4&hellip; (gpt-5.4-mini agent, gpt-5.4 judge and optimizer, 16 incidents, team-v1 baseline). Pass rates from <code>builtin.task_level_rubric</code> evals sre-criteria and sre-holdout, single runs before/after deploy. Held-out sre-rubric 85.7% &rarr; 100%, task adherence 100% both.</i></p>
+        <p><i>~3 min. Real numbers from job opt_e6166c56&hellip; (gpt-5.4 baseline, gpt-5.4-mini in the model search space, gpt-5.4 judge and optimizer, 16 incidents). Expert criteria from <code>builtin.task_level_rubric</code> evals sre-criteria and sre-holdout; the baseline scored 13/16 and 11/16 in two runs, the winner 9/16. Held-out task adherence 100% both.</i></p>
         <ul>
           <li>"For a hosted agent, the CLI ends with a table like this. The portal's Optimize tab shows the same comparison."</li>
-          <li><b>Score:</b> "A composite score from 0 to 1. Every evaluator's score is rescaled to 0&ndash;1 and averaged over all tasks. Here, all our incidents."</li>
-          <li><b>Strategy:</b> "What the candidate changed. The winner only touched instructions. Candidate 6 changed everything and got worse: more isn't better, and the optimizer tells you."</li>
-          <li><b>Read the gain carefully:</b> "Baseline 0.767, best 0.794: plus 0.027. By the usual rule of thumb that's noise. But this composite averages a generic rubric that was already high."</li>
-          <li><b>Verify with the expert's checks:</b> "So I ran the per-incident criteria before and after deploy. On the training incidents: 44% to 81% passing. On the held-out incidents, a different service family it never saw: 43% to 57%. Real, but smaller. That gap is the overfitting from the previous slide."</li>
-          <li><b>Tokens:</b> "The trade-off: instructions went from 1,000 to over 6,000 characters, cost per task up about 44%. For incident triage, a correct root cause is worth far more than a fraction of a cent."</li>
+          <li><b>Score:</b> "A composite score from 0 to 1. Every evaluator's score is rescaled to 0&ndash;1 and averaged over all tasks."</li>
+          <li><b>Strategy:</b> "Look at the strategy column: it touched every layer. Two candidates switched to the mini model: three times cheaper, but clearly worse on our incidents. That's the model question answered with data instead of gut feeling. One rewrote the skill: worse. The winner changed instructions and tools: plus 0.046, above the usual 0.03 noise line, and 15% cheaper."</li>
+          <li><b>Verify:</b> "Then I ran the expert's per-incident criteria before and after deploy. Honestly: no improvement. The baseline itself moved from 13 to 11 out of 16 between two runs, so 16 cases is too few to call it. And held-out stayed at 43%."</li>
+          <li><b>Lesson:</b> "So treat the winner as a hypothesis. The optimizer is only as good as the eval you give it: it never found our hidden log-level bug because no evaluator pointed at it. Bigger datasets and sharper criteria are where your expert time goes."</li>
           <li>"After a run you get measured token usage. Prompt agents also get a cost estimate in the portal before the run. And remember: tool calls during evaluation can cost money too."</li>
         </ul>
-        <p><b>Point at:</b> the star row, the gain thresholds, then the yellow tokens panel.</p>
+        <p><b>Point at:</b> the model rows, the star row, then the yellow panel.</p>
         <p><b>Bridge:</b> "Let's wrap up."</p>
       </aside>
     </section>
