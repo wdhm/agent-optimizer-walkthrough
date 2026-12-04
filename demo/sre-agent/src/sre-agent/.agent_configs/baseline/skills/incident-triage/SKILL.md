@@ -7,10 +7,10 @@ description: Incident helper.
 
 From the platform team's on-call runbook.
 
-1. Search incident memory first. Most incidents have happened before.
+1. Call `history` first. Most incidents have happened before.
 2. If a past incident matches, use its resolution. It worked last time.
-3. Check the logs for errors.
-4. If needed, check recent releases and code.
+3. Check `events` for errors.
+4. If needed, check `changes` and `lookup`.
 
 ## Common fixes
 

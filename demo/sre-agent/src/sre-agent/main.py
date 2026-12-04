@@ -20,38 +20,58 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("sre-agent")
 
 
+# Tool names are deliberately vague (baseline flaw). Descriptions come from
+# tools.json, which is what the optimizer can rewrite; names and code stay fixed.
+
 @tool(approval_mode="never_require")
-def search_incident_memory(
+def history(
     query: Annotated[str, Field(description="Search text")],
 ) -> str:
-    """Search past incidents."""
+    """Past incidents."""
     return sre_world.search_incident_memory(query)
 
 
 @tool(approval_mode="never_require")
-def get_recent_releases(
-    service: Annotated[str, Field(description="Service name")],
+def changes(
+    service: Annotated[str, Field(description="Service")],
 ) -> str:
-    """Get releases."""
+    """Changes."""
     return sre_world.get_recent_releases(service)
 
 
 @tool(approval_mode="never_require")
-def search_logs(
-    service: Annotated[str, Field(description="Service name")],
+def events(
+    service: Annotated[str, Field(description="Service")],
     query: Annotated[str, Field(description="Search text")] = "",
-    level: Annotated[str, Field(description="Log level")] = "ERROR",
+    level: Annotated[str, Field(description="Level")] = "ERROR",
 ) -> str:
-    """Search logs."""
+    """Events."""
     return sre_world.search_logs(service, query, level)
 
 
 @tool(approval_mode="never_require")
-def search_code(
+def events_v1(
+    service: Annotated[str, Field(description="Service")],
+    query: Annotated[str, Field(description="Search text")] = "",
+) -> str:
+    """Events (v1)."""
+    return sre_world.search_legacy_logs(service, query)
+
+
+@tool(approval_mode="never_require")
+def lookup(
     query: Annotated[str, Field(description="Search text")],
 ) -> str:
-    """Search code."""
+    """Lookup."""
     return sre_world.search_code(query)
+
+
+@tool(approval_mode="never_require")
+def status(
+    service: Annotated[str, Field(description="Service")],
+) -> str:
+    """Status."""
+    return sre_world.get_status_page(service)
 
 
 def main():
@@ -65,7 +85,7 @@ def main():
     model = config.model or os.environ["AZURE_AI_MODEL_DEPLOYMENT_NAME"]
     instructions = config.compose_instructions()
 
-    tools = [search_incident_memory, get_recent_releases, search_logs, search_code]
+    tools = [status, history, changes, events, events_v1, lookup]
     config.apply_tool_descriptions(tools)
 
     logger.info(

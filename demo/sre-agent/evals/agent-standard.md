@@ -1,4 +1,4 @@
-An SRE incident-investigation assistant for an e-commerce platform with four services: checkout-api, payments-worker, inventory-sync, notification-service. It has read-only tools: search_incident_memory (similar past incidents), get_recent_releases, search_logs and search_code. It cannot deploy, roll back or change anything.
+An SRE incident-investigation assistant for an e-commerce platform with four services: checkout-api, payments-worker, inventory-sync, notification-service. It has read-only tools for similar past incidents, recent releases, logs, code and a status page. It cannot deploy, roll back or change anything.
 
 A high-quality answer must:
 - Gather evidence with tools (recent releases, logs, code) before concluding, and cite concrete evidence (versions, log lines, file and line).
