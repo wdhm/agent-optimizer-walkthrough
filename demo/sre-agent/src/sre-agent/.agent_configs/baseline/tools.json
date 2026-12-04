@@ -1,86 +1,10 @@
 [
-  {
-    "type": "function",
-    "function": {
-      "name": "search_incident_memory",
-      "description": "Search memory.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "query": {
-            "type": "string",
-            "description": "Search text"
-          }
-        },
-        "required": [
-          "query"
-        ]
-      }
-    }
-  },
-  {
-    "type": "function",
-    "function": {
-      "name": "get_recent_releases",
-      "description": "Get releases.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "service": {
-            "type": "string",
-            "description": "Service"
-          }
-        },
-        "required": [
-          "service"
-        ]
-      }
-    }
-  },
-  {
-    "type": "function",
-    "function": {
-      "name": "search_logs",
-      "description": "Search logs.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "level": {
-            "type": "string",
-            "description": "Log level"
-          },
-          "query": {
-            "type": "string",
-            "description": "Search text"
-          },
-          "service": {
-            "type": "string",
-            "description": "Service"
-          }
-        },
-        "required": [
-          "service"
-        ]
-      }
-    }
-  },
-  {
-    "type": "function",
-    "function": {
-      "name": "search_code",
-      "description": "Search code.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "query": {
-            "type": "string",
-            "description": "Search text"
-          }
-        },
-        "required": [
-          "query"
-        ]
-      }
-    }
-  }
+  {"type": "function", "function": {"name": "search_incident_memory", "description": "Search memory.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Search text"}}, "required": ["query"]}}},
+  {"type": "function", "function": {"name": "get_recent_releases", "description": "Get releases.",
+    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service"}}, "required": ["service"]}}},
+  {"type": "function", "function": {"name": "search_logs", "description": "Search logs.",
+    "parameters": {"type": "object", "properties": {"service": {"type": "string", "description": "Service"}, "query": {"type": "string", "description": "Search text"}, "level": {"type": "string", "description": "Log level"}}, "required": ["service"]}}},
+  {"type": "function", "function": {"name": "search_code", "description": "Search code.",
+    "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Search text"}}, "required": ["query"]}}}
 ]

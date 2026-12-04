@@ -34,7 +34,7 @@ Expert criteria (`builtin.task_level_rubric`, single runs before/after deploy):
 
 Reading: every layer was explored. The cheaper model lost about 0.04–0.05, so it was rejected with data. The winner is +0.046 and 15% cheaper on the optimizer's eval, but the expert criteria did not improve (16 cases is noisy). It never found the hidden `level` default, and it memorized training incidents into tool descriptions (overfitting).
 
-`azd ai agent optimize apply` overwrites `baseline/` with the winner and sets `OPTIMIZATION_CANDIDATE_ID` in `azure.yaml`. Restore `baseline/` from the job's baseline candidate (`config.json`) afterwards if you want to keep the flawed version.
+`azd ai agent optimize apply` copies the winner into `baseline/`, archives the old one in `baseline_opt_<job>/` and sets `OPTIMIZATION_CANDIDATE_ID` in `azure.yaml`. We restored the flawed `baseline/` afterwards; the deployed agent uses `cand_opt_e6166c56…_0005/`.
 
 **Gotchas**
 - When `azd ai agent optimize --eval` reuses an eval, the CLI uploads only the prompts and drops criteria. Register `evals/datasets/sre-incidents-opt.jsonl` (name, prompt, criteria) and pass it with `--dataset sre-incidents-opt:1`.
