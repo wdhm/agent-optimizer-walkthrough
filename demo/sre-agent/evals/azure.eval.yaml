@@ -4,26 +4,12 @@ datasets:
   - name: sre-holdout
     file: ./datasets/sre-holdout.jsonl
 evals:
-  - name: sre-check
-    description: Basic quality evaluation for sre-agent
-    dataset: sre-incidents
-    evaluationLevel: turn
-    evaluators:
-      - evaluator: builtin.task_adherence
-        initializationParameters:
-          model: gpt-5.4
-    target:
-      type: agent
-      name: sre-agent
   - name: sre-quality
-    description: Basic quality evaluation for sre-agent
+    description: Optimizer eval. SRE rubric (way of working) plus per-case expert criteria from the dataset.
     dataset: sre-incidents
     evaluationLevel: turn
     evaluators:
       - evaluator: sre-rubric
-        initializationParameters:
-          model: gpt-5.4
-      - evaluator: builtin.task_adherence
         initializationParameters:
           model: gpt-5.4
     target:
@@ -49,9 +35,6 @@ evals:
           query: "{{item.query}}"
           response: "{{sample.output_items}}"
           tool_definitions: "{{sample.tool_definitions}}"
-      - evaluator: builtin.task_adherence
-        initializationParameters:
-          model: gpt-5.4
     target:
       type: agent
       name: sre-agent
