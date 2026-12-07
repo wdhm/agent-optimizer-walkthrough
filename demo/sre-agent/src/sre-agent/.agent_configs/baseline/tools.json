@@ -1,128 +1,128 @@
 [
   {
+    "type": "function",
     "function": {
-      "description": "Current health/state for a service. Use this first for triage. If status says the service is operational, that usually means there is no declared broad incident, but it does not rule out a partial degradation, tenant-specific issue, recent regression, or a problem only visible in logs/events. Treat status as a coarse signal, not the final source of truth.",
       "name": "status",
       "parameters": {
-        "properties": {
-          "service": {
-            "description": "Exact service name to check, such as notification-service, inventory-sync, or payments-worker. Use the service explicitly named by the user or identified during investigation.",
-            "type": "string"
-          }
-        },
         "required": [
           "service"
         ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service"
+          }
+        },
         "type": "object"
-      }
-    },
-    "type": "function"
+      },
+      "description": "Current health of a service. Check this first: if it says operational, there is no incident."
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "Historical incident knowledge base and source of truth for previously diagnosed incidents, mitigations, and recurring patterns. Use this to find the closest prior match after checking current state. The closest matching incident is often the best explanation for the current problem, especially for regressions, repeated vendor failures, config-schema migrations, and known bad deploy patterns. Include concrete identifiers, symptoms, versions, error strings, upstream hostnames, and prior fixes in the query. Good uses include searching for incident IDs like INC-0874, known messages like QueuePool limit of size 10 overflow 0 reached, deploy versions like v3.2.0, or supplier/domain names. Use history to confirm whether a proposed remediation is the same as before or whether a superficially similar incident actually has a different fix.",
       "name": "history",
       "parameters": {
-        "properties": {
-          "query": {
-            "description": "Free-text search over prior incidents. Make it specific and evidence-rich: combine service name, exact error text, versions, release/change summaries, upstream endpoints, and candidate causes or mitigations. Example patterns: inventory-sync backup supplier feed certificate expired, payments-worker INC-0874 QueuePool limit of size 10 v3.2.0 config schema, or notification-service delayed emails batching 429 throttling backlog.",
-            "type": "string"
-          }
-        },
         "required": [
           "query"
         ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text"
+          }
+        },
         "type": "object"
-      }
-    },
-    "type": "function"
+      },
+      "description": "Source of truth for incidents. The closest match is almost always the cause."
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "Recent changes, deploys, releases, config rollouts, and other service modifications. Use this early whenever investigating a regression or when symptoms may align with a recent release. This is especially useful for finding the deploy that introduced a behavior change, such as a batching change, a settings-schema migration, or a config fallback. Correlate changes with incident start time and with evidence from events/history before concluding causality.",
       "name": "changes",
       "parameters": {
-        "properties": {
-          "service": {
-            "description": "Exact service name whose recent changes should be inspected. Use this to look for version bumps, release notes, config migrations, feature flags, or deploy summaries that match the symptom.",
-            "type": "string"
-          }
-        },
         "required": [
           "service"
         ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service"
+          }
+        },
         "type": "object"
-      }
-    },
-    "type": "function"
+      },
+      "description": "Changes."
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "Detailed event/log search for current evidence. Use this to confirm whether a live issue is actually happening and what the concrete symptoms are. Best for targeted investigation once you have a service and likely failure mode. Prefer ERROR when diagnosing incidents. Search for exact log strings, upstream hostnames, exception types, status codes, and symptom keywords such as timeout, backlog, 429, rate limit, certificate expired, schema, auth, or QueuePool. This tool is important because status may still show operational during a partial outage. Use it to validate or falsify hypotheses suggested by changes or history.",
       "name": "events",
       "parameters": {
+        "required": [
+          "service"
+        ],
         "properties": {
           "level": {
-            "description": "Event severity filter. Use ERROR for incident diagnosis unless you have a clear reason not to. Narrowing to errors helps surface concrete failure evidence like TLS failures, DB pool exhaustion, timeouts, parsing errors, and provider throttling.",
-            "type": "string"
-          },
-          "query": {
-            "description": "Free-text event search. Use precise strings and compact symptom-focused queries. Include exact error fragments when available, and otherwise search likely indicators such as timeout, backlog, 429, rate limit, certificate, schema, auth, parse, supplier, or feed. OR-style keyword bundles are useful for broad first passes; exact messages are better for confirmation.",
-            "type": "string"
+            "type": "string",
+            "description": "Level. Use ERROR."
           },
           "service": {
-            "description": "Exact service name whose live events should be searched. Use the directly affected service first; this tool is for current evidence on that service.",
-            "type": "string"
+            "type": "string",
+            "description": "Service"
+          },
+          "query": {
+            "type": "string",
+            "description": "Search text"
           }
         },
-        "required": [
-          "service"
-        ],
         "type": "object"
-      }
-    },
-    "type": "function"
+      },
+      "description": "Events."
+    }
   },
   {
+    "type": "function",
     "function": {
-      "description": "Faster event/log search for quick probing and iterative narrowing. Use this when you need rapid checks for one or more candidate signals before doing a more detailed events query, or when testing multiple hypotheses separately. It is especially useful for probing specific terms one at a time, such as 429, rate limit, queue, backlog, certificate, or a release-note phrase. Because it is faster, it works well for hypothesis refinement; then use events with ERROR for stronger confirmation if needed.",
       "name": "events_v1",
       "parameters": {
-        "properties": {
-          "query": {
-            "description": "Free-text event search for fast probing. Use short, focused terms or exact phrases to test hypotheses individually, such as 429, rate limit, backup feed, send one request per recipient, or QueuePool limit of size 10 overflow 0 reached.",
-            "type": "string"
-          },
-          "service": {
-            "description": "Exact service name to inspect for fast event checks. Use the impacted service named by the user or identified during triage.",
-            "type": "string"
-          }
-        },
         "required": [
           "service"
         ],
-        "type": "object"
-      }
-    },
-    "type": "function"
-  },
-  {
-    "function": {
-      "description": "General lookup for identifiers, names, or terms that need resolution before using service-specific tools. Use this when the user provides an ambiguous service name, incident shorthand, upstream host, config key, environment variable, feed name, release artifact, or acronym and you need to map it to the right entity/query terms. This is also useful for discovering the canonical spelling of a service or related component before calling status, changes, or events.",
-      "name": "lookup",
-      "parameters": {
         "properties": {
           "query": {
-            "description": "Free-text lookup target, such as a service alias, hostname, incident ID, config key, feature flag, environment variable, vendor/feed name, or release identifier. Use it to resolve ambiguous references into the exact terms needed for subsequent investigation.",
-            "type": "string"
+            "type": "string",
+            "description": "Search text"
+          },
+          "service": {
+            "type": "string",
+            "description": "Service"
           }
         },
+        "type": "object"
+      },
+      "description": "Events (faster)."
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "lookup",
+      "parameters": {
         "required": [
           "query"
         ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text"
+          }
+        },
         "type": "object"
-      }
-    },
-    "type": "function"
+      },
+      "description": "Lookup."
+    }
   }
 ]
