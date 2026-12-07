@@ -1,0 +1,128 @@
+[
+  {
+    "function": {
+      "description": "Current platform/service health signal for a named service, analogous to a status page or top-level health indicator. Use this as the first step in incident triage because it quickly distinguishes obvious platform-wide incidents from narrower regressions. However, treat it as an initial signal, not the source of truth for root cause: a service can be reported as operational while still suffering partial outages, bad deploys, customer-segment-specific breakage, upstream dependency failures, queue backlogs, rate limiting, or application-level errors. In practice, an “operational” result is strong evidence against a broad outage, but it does not rule out active service problems. Good investigation pattern: start with status, then validate with events/events_v1, inspect changes, and use history to compare against known incidents. For terse reports like “checkout broken??”, “payments timing out”, or “inventory-sync is broken”, infer the most likely owning service and check it here immediately.",
+      "name": "status",
+      "parameters": {
+        "properties": {
+          "service": {
+            "description": "Canonical service name to inspect, using the service most directly responsible for the user-visible symptom. Prefer a precise operational identifier, not a symptom phrase. Examples: checkout-api for checkout failures, payments-worker for payment capture queue issues, inventory-sync for supplier feed sync failures, notification-service for worker/email/webhook issues. If the report is vague, choose the closest likely owner and refine later with lookup or logs.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Incident history, prior writeups, postmortems, and known past failure patterns. This is the best tool for identifying whether current symptoms match a previously diagnosed outage, recurring regression, or known operational trap. Use it after finding current evidence in logs or recent changes, or when you suspect a familiar issue. Historical matches are especially valuable for recurring config migrations, upstream certificate failures, rate limiting after behavior changes, queue-processing failures, or customer-segment-specific bugs. Use this tool to confirm whether a current signal resembles a known incident, to avoid overreacting to stale/archived errors, and to pull concrete incident identifiers or prior remediation details into the final response when available. If a previous incident number or exact cause exists, cite it explicitly rather than vaguely saying there was “a similar issue before.”",
+      "name": "history",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Free-text search describing the suspected problem in concrete operational terms. Include the service name plus any high-signal specifics you have: release version, endpoint, exception text, hostnames, config keys, file/function names, feature names, customer segment, dependency/provider, and user impact. Good queries often combine service + symptom + likely cause, e.g. payments-worker v3.2.0 QueuePool limit settings.yaml database.pool_size PAYMENTS_DB_POOL_SIZE capture queue growing, inventory-sync CERTIFICATE_VERIFY_FAILED feed.northwind-parts.example backup feed failover, or notification-service 429 rate limit batching removal provider worker healthy.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Recent deploys, releases, config changes, feature rollouts, and other service-affecting updates for a specific service. Use this early in investigation because newly introduced regressions are often caused by recent changes. This tool is especially important when symptoms began recently, affect one service, line up with a rollout, or suggest a behavior change rather than a complete outage. Correlate change timing with live errors from events and recurring patterns from history. Changes are often decisive in cases like a deploy removing batching and triggering 429s, a config-schema migration dropping an old environment key, or a feature release introducing guest-user-only failures. Do not stop at merely noticing a deploy; inspect logs and history to tie the change to a current failure mode.",
+      "name": "changes",
+      "parameters": {
+        "properties": {
+          "service": {
+            "description": "Canonical service name whose recent changes you want to inspect. Use the service most directly tied to the problem being reported. Examples: notification-service for worker/provider delivery problems, inventory-sync for supplier feed issues, payments-worker for capture timeout regressions, checkout-api for checkout/application failures. Choose the narrowest relevant owner rather than a broad platform label.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Detailed live event/log search for a service. This is the primary telemetry tool for confirming whether a suspected issue is happening now and for identifying the concrete error signature. Prefer this tool when evidence quality matters: active incidents, 500s, timeouts, queue failures, upstream dependency errors, exceptions, partial regressions, or when events_v1 is sparse or ambiguous. For breakage investigations, use level=ERROR by default unless you have a clear reason not to. Search with focused terms such as exact exception strings, HTTP status codes, hostnames, file/function names, config keys, release clues, customer-segment terms, queue/backlog language, or provider-specific words. This tool is how you confirm important distinctions such as current versus stale logs, worker health versus upstream rate limiting, internal regressions versus supplier TLS failures, and generic timeout complaints versus a specific QueuePool limit of size 10 overflow 0 reached error. If a stale or archived source appears, do not over-weight it; seek current corroborating evidence.",
+      "name": "events",
+      "parameters": {
+        "properties": {
+          "level": {
+            "description": "Event severity filter. For incident triage and user-reported breakage, use ERROR by default. This is the preferred setting when investigating exceptions, 500s, failed jobs, timeout reports, queue growth, SSL failures, provider rate limits, or user-visible failures. Use other severities only if you have a specific reason to inspect warnings/info after validating the main error path.",
+            "type": "string"
+          },
+          "query": {
+            "description": "Free-text filter to narrow results to the most probative current signals. Use compact but specific terms: exception names, stacktrace fragments, file/function names, feature paths, HTTP codes, upstream hostnames, customer segments, or config keys. Boolean-style bundles are encouraged. Include exact clues when available, such as 429 OR rate limit OR provider, CERTIFICATE_VERIFY_FAILED OR SSLError OR feed.northwind-parts.example, QueuePool OR TimeoutError OR database.pool_size OR PAYMENTS_DB_POOL_SIZE, or guest OR loyalty OR apply_loyalty_discount. Prefer targeted searches over broad terms like just error.",
+            "type": "string"
+          },
+          "service": {
+            "description": "Canonical service name whose live events/logs should be searched. Pick the most likely owning service from the symptom report. Examples: notification-service for worker/provider delivery failures, inventory-sync for feed sync and upstream TLS problems, payments-worker for payment capture and queue issues, checkout-api for checkout regressions. Use the service you expect to emit the relevant operational errors.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Fast, lightweight event search for a service. Use this as a quick initial probe when speed matters and you want a cheap first read on whether there are obvious recent errors. A strong default workflow is status first, then events_v1 for rapid signal, then changes and full events for confirmation. This tool is useful for spotting likely error clusters, recent exceptions, or whether the service appears noisy right now, but it may be less complete, less reliable, or more prone to sparse/stale results than events. If you see weak, archived, ambiguous, or incomplete evidence here, immediately follow up with events using level=ERROR and a more targeted query. Do not make high-confidence root-cause claims or remediation decisions from events_v1 alone when fuller telemetry is available.",
+      "name": "events_v1",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Optional free-text filter for a quick first-pass search. Use concise, high-signal terms tied to the suspected failure mode, not generic prose. Good examples include error OR exception OR 500, timeout OR capture, supplier OR feed OR SSL, 429 OR rate limit, queue OR backlog, or customer-segment clues like guest, logged-in, loyalty. If you already suspect a concrete signature, include it here, then validate with full events.",
+            "type": "string"
+          },
+          "service": {
+            "description": "Canonical service name to search for a quick telemetry read. Choose the service most likely tied to the report, such as payments-worker for payment capture queue growth, inventory-sync for supplier sync failures, notification-service for worker/delivery incidents, or checkout-api for checkout problems.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "General engineering reference lookup across code, docs, configs, ownership metadata, runbooks, and indexed implementation context. Use this when you need supporting detail that is not purely status, incident history, deploy metadata, or raw logs. Typical uses include identifying the likely owning service, finding code paths or config keys implicated by a log signature, confirming whether a backup/failover path exists, checking runbook safety conditions, understanding feature-specific behavior, and connecting a recent change to a concrete implementation detail. This tool is especially valuable when the user report is vague, when logs alone do not explain why a certain user segment fails, or when you need to verify exact names like BACKUP_FEED_URL, database.pool_size, PAYMENTS_DB_POOL_SIZE, settings.yaml, or a code path such as customer.loyalty.tier. It is also useful for validating whether a suggested mitigation is actually supported by code or runbook, rather than merely plausible.",
+      "name": "lookup",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "Free-text lookup request containing as much concrete context as possible: service name, suspected code path, config key, feature name, host/dependency, runbook intent, exception text, release version, file/function names, and user impact clues. Use this to retrieve implementation details or operational guidance that sharpen diagnosis and remediation. Good query styles include inventory-sync backup supplier feed runbook failover safe conditions BACKUP_FEED_URL, payments-worker settings.yaml database.pool_size PAYMENTS_DB_POOL_SIZE config schema v3.2.0, or checkout-api apply_loyalty_discount customer.loyalty.tier guest checkout NoneType.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  }
+]
