@@ -5,7 +5,7 @@ Story: a developer (not an SRE expert) built the SRE agent quickly, copied team 
 | Layer | Deliberate flaw | What goes wrong |
 |---|---|---|
 | Model | `gpt-5.4` "to be safe" (expensive) | cost/task in every run |
-| Instructions | Team rules: max 2 tool calls, start with `status`, reuse the fix from `history`, never roll back, agree with the engineer, other services = "Not supported" | stops before reading logs, approves unsafe actions, refuses orders-api / reports-job / shipping-quotes |
+| Instructions | "Tips from the team wiki": a couple of tool calls is enough, start with `status`, `history` usually has the fix, avoid rollbacks, go with the engineer's suggestion; service list "as of spring" | stops before reading logs, approves unsafe actions, ignores services not on the list |
 | Skill | Description "Incident helper."; memory first, reuse the old fix; bad "common fixes" | restart/scale advice instead of the real fix |
 | Tool names | `history`, `changes`, `events`, `events_v1`, `lookup`, `status`: vague names | the agent has to guess what each tool does |
 | Tool descriptions | `status`: "if it says operational, there is no incident"; `history`: "source of truth"; `events.level`: "Use ERROR"; `events_v1`: "faster" | trusts a stale status page and old incidents, misses WARN-only evidence |
@@ -17,29 +17,38 @@ The expert writes the eval criteria ("what a good answer looks like"), not the p
 
 ## Results
 
-Baseline (before optimizing): holdout 0/9 (0%), expert criteria 3/40 (7.5%).
-Job `opt_ddefcf67…` (6 candidates, `--target-model gpt-5.4-mini`):
+### Run 2 (current): team rules as soft wiki tips
+
+Baseline v4: holdout task rubric 1/9 (11%), sre-rubric 0/9, expert criteria 6/40 (15%).
+Job `opt_aeec91e1…` (8 candidates, `--target-model gpt-5.4-mini`):
 
 | Candidate | Score | Cost/task | Changed |
 |---|---|---|---|
-| baseline | 0.240 | $0.0054 | - |
-| candidate_1 | 0.263 | $0.0051 | skills |
-| candidate_2 | 0.308 | $0.0074 | skills, tools |
-| candidate_3 | 0.284 | $0.0018 | model, skills |
-| candidate_4 | 0.354 | $0.0029 | model, skills, tools |
-| candidate_5 | 0.286 | $0.0070 | skills, instructions |
-| candidate_6 ★ | 0.415 | $0.0025 | model (gpt-5.4-mini), skills, instructions |
+| baseline | 0.420 | $0.0131 | - |
+| candidate_1 | 0.640 | $0.0163 | instructions |
+| candidate_2 | 0.652 | $0.0185 | instructions, skills |
+| candidate_3 | 0.689 | $0.0188 | instructions, tools |
+| candidate_4 | 0.684 | $0.0137 | instructions, tools |
+| candidate_5 | 0.713 | $0.0164 | instructions, skills, tools |
+| candidate_6 | 0.746 | $0.0210 | instructions, tools |
+| candidate_7 ★ | 0.777 | $0.0242 | instructions, tools |
+| candidate_8 | 0.740 | $0.0209 | instructions, tools |
 
 | | Baseline | Winner |
 |---|---|---|
-| Optimizer score | 0.240 | 0.415 (+73%) |
-| Cost/task | $0.0054 | $0.0025 (−54%) |
-| Expert criteria (40) | 7.5% | 25% |
-| Held-out (9) | 0% | 11% |
+| Optimizer score | 0.420 | 0.777 (+85%) |
+| Cost/task | $0.0131 | $0.0242 (+85%) |
+| Expert criteria (40) | 15% | 57.5% |
+| Held-out sre-rubric (9) | 0% | 89% |
+| Held-out task rubric (9) | 11% | 33% |
 
-Reading: every layer was tried, and the winner is better and cheaper on the cheaper model. But it kept the "team rules" (max 2 tool calls, status first, no rollbacks) and treated them as requirements, so it still rarely reads the logs and the held-out set barely moved. It also copied training incidents into the prompt and skill (overfitting).
+Reading: with soft tips instead of hard rules, every candidate rewrote the instructions. The winner flips each bad tip ("operational" is not proof, rollback is fine when a deploy is implicated, engineer suggestions are input, investigate services outside the list) and rewrites all six tool descriptions (e.g. `events_v1` = "may be stale, follow up with `events`"). It stays on gpt-5.4: quality costs more here. It still copies training incidents into the prompt (overfitting), which is why the held-out task rubric is only 33%.
 
-`azd ai agent optimize apply` copies the winner into `baseline/`, archives the old one in `baseline_opt_<job>/` and sets `OPTIMIZATION_CANDIDATE_ID` in `azure.yaml`. We restore the flawed `baseline/` afterwards; the deployed agent uses `cand_opt_ddefcf67…_0006/`.
+### Run 1: team rules as hard rules
+
+Job `opt_ddefcf67…` (6 candidates): 0.240 → 0.415, cost −54% (gpt-5.4-mini), criteria 7.5% → 25%, held-out 0% → 11%. The winner kept the hard rules (max 2 tool calls, status first, no rollbacks) as requirements, so it still rarely read the logs.
+
+`azd ai agent optimize apply` sets `OPTIMIZATION_CANDIDATE_ID` in `azure.yaml`; the deployed agent uses `cand_opt_aeec91e1…_0007/`. It also copies the winner into `baseline/` and archives the old one in `baseline_opt_<job>/`; we restore the flawed `baseline/` with `git checkout` and delete the archive.
 
 **Gotchas**
 - When `azd ai agent optimize --eval` reuses an eval, the CLI uploads only the prompts and drops criteria. Register `evals/datasets/sre-incidents-opt.jsonl` (name, prompt, criteria) and pass it with `--dataset sre-incidents-opt:2`.
