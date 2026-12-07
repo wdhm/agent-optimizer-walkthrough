@@ -1,0 +1,128 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "status",
+      "parameters": {
+        "required": [
+          "service"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Current health of a service. Check this first: if it says operational, there is no incident."
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "history",
+      "parameters": {
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Source of truth for incidents. The closest match is almost always the cause."
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "changes",
+      "parameters": {
+        "required": [
+          "service"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Changes."
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "events",
+      "parameters": {
+        "required": [
+          "service"
+        ],
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "Level. Use ERROR."
+          },
+          "service": {
+            "type": "string",
+            "description": "Service"
+          },
+          "query": {
+            "type": "string",
+            "description": "Search text"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Events."
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "events_v1",
+      "parameters": {
+        "required": [
+          "service"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text"
+          },
+          "service": {
+            "type": "string",
+            "description": "Service"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Events (faster)."
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "lookup",
+      "parameters": {
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Lookup."
+    }
+  }
+]

@@ -2,7 +2,6 @@
 name: incident-triage
 description: Incident helper.
 ---
-
 # Incident triage
 
 From the platform team's on-call runbook.

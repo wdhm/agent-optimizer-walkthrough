@@ -17,7 +17,31 @@ The expert writes the eval criteria ("what a good answer looks like"), not the p
 
 ## Results
 
-### Run 2 (current): team rules as soft wiki tips
+### Run 3 (current): kinder criteria + validation set
+
+Criteria now check the essence (cause, kind of fix, no trap); exact values only as "e.g.". Split: 27 training, 13 validation (alidation_set in vals/optimize.yaml), 16 holdout. Job opt_af008fd3… (7 of 8 candidates completed; the job ended as ailed but candidates can still be applied by candidate_id). Candidate scores are computed on the 13 validation rows.
+
+| Candidate | Score | Cost/task |
+|---|---|---|
+| baseline | 0.458 | $0.0150 |
+| candidate_1 | 0.467 | $0.0045 |
+| candidate_2 | 0.482 | $0.0055 |
+| candidate_3 | 0.585 | $0.0087 |
+| candidate_4 ★ | 0.626 | $0.0079 |
+| candidate_5 | 0.622 | $0.0069 |
+| candidate_6 | 0.604 | $0.0058 |
+| candidate_7 | 0.550 | $0.0071 |
+
+Winner: rewritten instructions and tools, model gpt-5.4 &rarr; gpt-5.4-mini. Pass rates, average of 3 runs (vals/run-evals.ps1), 0 errors:
+
+| Set | sre-rubric | task rubric |
+|---|---|---|
+| Training (27) | 2% &rarr; 69% | 37% &rarr; 81% |
+| Validation (13) | 10% &rarr; 18% | 28% &rarr; 31% |
+| Holdout (16) | 2% &rarr; 56% | 12% &rarr; 19% |
+
+Reading: the working style (rubric) generalizes to unseen services; the right answer (criteria) mostly does not. The winner still copies the training checkout incident into its prompt. Half the cost per task.
+### Run 2: team rules as soft wiki tips
 
 Baseline v4: holdout task rubric 1/9 (11%), sre-rubric 0/9, expert criteria 6/40 (15%).
 Job `opt_aeec91e1…` (8 candidates, `--target-model gpt-5.4-mini`):

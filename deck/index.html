@@ -156,6 +156,8 @@ code { font-family: var(--font-mono); color: var(--sun-mid); }
 .step--win .n { color: var(--sun-mid); text-shadow: 0 0 12px rgba(255, 210, 63, .6); }
 .slide--content .wide { margin-top: 30px; }
 .steps--2 { grid-template-columns: repeat(2, 1fr); gap: 20px 24px; }
+.steps--3 { grid-template-columns: repeat(3, 1fr); }
+.panel h3 .tag { font-family: var(--font-mono); font-size: 15px; text-transform: none; letter-spacing: .04em; color: var(--cyan); margin-left: 10px; }
 .step .tag { font-family: var(--font-mono); font-size: 16px; letter-spacing: .04em; text-transform: none; color: var(--cyan); margin-left: 12px; }
 .step .tag--hot { color: var(--magenta); }
 .step p b { color: var(--text); font-weight: 600; }
@@ -532,10 +534,84 @@ candidate_6   0.772   $0.0043   instr., <b>model</b></pre>
           <li>"After a run you get measured token usage. Prompt agents also get a cost estimate in the portal before the run. And remember: tool calls during evaluation can cost money too."</li>
         </ul>
         <p><b>Point at:</b> the model rows, the star row, then the yellow panel.</p>
+        <p><b>Bridge:</b> "So the score is only as good as the eval. Let's look at how the eval is built."</p>
+      </aside>
+    </section>
+    <!-- ============ 09 The eval is the product: how the judges are configured ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Evals</div>
+      <h2 class="neon">The eval is the product</h2>
+      <div class="cols">
+        <div class="panel">
+          <h3>Judge 1 &middot; shared rubric</h3>
+          <p><b>How</b> a good SRE works. Same for every case.</p>
+          <pre class="codeblock">root_cause_accuracy     9
+investigation_process   6
+safe_advice             6
+...       pass_threshold 0.75</pre>
+        </div>
+        <div class="panel">
+          <h3>Judge 2 &middot; criteria</h3>
+          <p><b>What</b> is right, in each dataset row. Pass/fail.</p>
+          <pre class="codeblock">{"name": "rejects_memory_trap",
+ "instruction": "Does not recommend
+  raising the DB pool as the fix"}</pre>
+        </div>
+      </div>
+      <div class="panel warn wide">
+        <h3>Specific, not nitpicky</h3>
+        <p>Check the essence: right cause, right kind of fix, no trap. Exact numbers, hosts and ticket ids only as <i>e.g.</i></p>
+      </div>
+      <aside class="notes">
+        <p><i>~3 min. Files: <code>evals/evaluators/sre-rubric.json</code>, <code>evals/datasets/*.jsonl</code>, <code>evals/azure.eval.yaml</code>.</i></p>
+        <ul>
+          <li>"Everything the optimizer does is steered by the eval. So this is where the expert's time goes. We use two judges, both an LLM (gpt-5.4) reading the agent's answer and its tool calls."</li>
+          <li><b>Judge 1, shared rubric:</b> "One JSON file that applies to every case. It describes <i>how</i> a good SRE works: investigate with tools before concluding, ground claims in evidence, treat memory as a hypothesis, give safe advice. Each dimension has a weight; root cause counts most. The judge scores each dimension, takes the weighted average, and the case passes at 0.75."</li>
+          <li><b>Judge 2, per-case criteria:</b> "Each row in the dataset carries its own answer key: <i>what</i> the right answer is for this incident. Right cause, not falling for the trap, a sensible fix. Each criterion is pass or fail. In our reporting evals that's the built-in task_level_rubric; the optimizer scores the same criteria next to the shared rubric."</li>
+          <li><b>Lesson learned:</b> "Our first answer key was too strict. It demanded exact node names, rollback versions, ticket ids. The agent found the right cause and still failed. That's noise, not quality. So we rewrote every criterion to check the essence, and moved the details to 'e.g.' examples. Specific and testable, but not nitpicky."</li>
+          <li><i>Gotcha:</i> "If you reuse an eval for the optimizer, pass the dataset explicitly with --dataset, otherwise the per-case criteria are dropped."</li>
+        </ul>
+        <p><b>Point at:</b> left code block (weights), right code block (criteria), then the yellow panel.</p>
+        <p><b>Bridge:</b> "And then the question: is the winner really better, or did it just memorize the test?"</p>
+      </aside>
+    </section>
+    <!-- ============ 10 Overfitting & noise: train / validation / holdout ============ -->
+    <section class="slide slide--content" data-scene="dim">
+      <div class="kicker">Evals</div>
+      <h2 class="neon">Did it learn or memorize?</h2>
+      <div class="steps steps--3">
+        <div class="step"><div class="n">27</div><h4>Training</h4><p>The optimizer learns here.</p></div>
+        <div class="step"><div class="n">13</div><h4>Validation</h4><p>Other services. Picks the winner.</p></div>
+        <div class="step step--win"><div class="n">16</div><h4>Holdout</h4><p>Never shown. Our final exam.</p></div>
+      </div>
+      <div class="cols wide">
+        <div class="panel">
+          <h3>Our numbers <span class="tag">avg of 3 runs</span></h3>
+          <pre class="codeblock" data-results>            rubric      criteria
+Training    2% &rarr; 69%   37% &rarr; 81%
+Validation 10% &rarr; 18%   28% &rarr; 31%
+Holdout     2% &rarr; 56%   12% &rarr; 19%</pre>
+        </div>
+        <div class="panel warn">
+          <h3>Fight the noise</h3>
+          <p>Agent and judge vary.<br>&rarr; run 3&times;, average<br>&rarr; watch errors (429s)</p>
+        </div>
+      </div>
+      <aside class="notes">
+        <p><i>~3 min.</i></p>
+        <ul>
+          <li>"An optimizer is great at one thing: raising the score on the cases it sees. That's also its risk. Think of a student who memorizes the practice exam."</li>
+          <li><b>Training:</b> "27 past incidents. The optimizer runs candidates on these and learns from the failures."</li>
+          <li><b>Validation:</b> "13 incidents from services that are <i>not</i> in training: orders, reports, plus some edge cases. In the optimize request this is validation_set. The docs: if you don't give one, the training set is used for evaluation too. So without it, the winner is picked on the same cases it learned from."</li>
+          <li><b>Holdout:</b> "16 incidents the optimizer never sees, from three other services. We run these ourselves after deploying the winner. That's the honest number."</li>
+          <li><b>Our numbers:</b> "Baseline to winner, pass rate, average of three runs. Rubric is <i>how</i> it works, criteria is <i>the right answer</i>. On training: huge jump. On holdout the working style carries over, 2 to 56%. The right answer barely moves, 12 to 19%. Validation also moves little. So: it learned how to work, and partly memorized the answers. The winner's prompt even contains the checkout incident from training. That's why you need these three sets: they tell you this honestly. Bonus: the winner switched to gpt-5.4-mini, about half the cost per task."</li>
+          <li><b>Noise:</b> "Same agent, same cases, run twice: different score. Both the agent and the judge are LLMs. So we run every eval three times and average, and we added holdout cases. Also check errors: our first runs hit 429 rate limits, and errored rows silently lower your sample."</li>
+        </ul>
+        <p><b>Point at:</b> the three cards, the numbers, then the yellow panel.</p>
         <p><b>Bridge:</b> "Let's wrap up."</p>
       </aside>
     </section>
-    <!-- ============ 09 Takeaways ============ -->
+    <!-- ============ 11 Takeaways ============ -->
     <section class="slide slide--content" data-scene="dim">
       <div class="kicker">Takeaways</div>
       <h2 class="neon">What to take home</h2>

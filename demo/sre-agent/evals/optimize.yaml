@@ -1,0 +1,25 @@
+# Optimizer request with a separate validation set.
+# Run: azd ai agent optimize --config evals/optimize.yaml --no-wait --no-prompt
+target_configuration:
+  type: foundry_agent
+  name: sre-agent
+optimization_model_configuration:
+  model: gpt-5.4
+optimization_configuration:
+  type: agent_optimization
+  goal: improve_quality
+  evaluation_configuration:
+    training_set:
+      type: target_completion
+      source: {type: dataset_reference, name: sre-incidents-opt, version: "3"}
+    validation_set:
+      type: target_completion
+      source: {type: dataset_reference, name: sre-validation-opt, version: "1"}
+    evaluators:
+      - name: sre-rubric
+        initialization_parameters: {model: gpt-5.4}
+    evaluation_model: {model: gpt-5.4}
+  candidate_search_configuration:
+    max_candidates: 8
+  agent_optimization_space:
+    model_search_space: [gpt-5.4-mini]
